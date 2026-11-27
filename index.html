@@ -558,9 +558,7 @@ const RDB=[
   $("edDel").addEventListener("click",()=>{const it=items.find(i=>i.id===edId);$("dEd").close();
     if(it){snapshot(`"${it.nome}" eliminato`);items=items.filter(i=>i!==it);save();}});
 
-  $("azzeraSpunte").addEventListener("click",()=>{const n=items.filter(i=>i.preso).length;if(!n){alert("Non ci sono prodotti spuntati.");return;}
-    if(!confirm(`Togliere la spunta a ${n} prodott${n===1?'o':'i'} senza cancellare la lista?`))return;
-    snapshot(`${n} spunt${n===1?'a azzerata':'e azzerate'}`);items.forEach(i=>i.preso=false);save();});
+  $("azzeraSpunte").addEventListener("click",()=>{const n=items.filter(i=>i.preso).length;if(!n){alert("Non ci sono prodotti spuntati.");return;}if(!confirm(`Togliere la spunta a ${n} prodotti senza cancellare la lista?`))return;snapshot(`${n} spunte azzerate`);items.forEach(i=>i.preso=false);save();});
   $("pulisci").addEventListener("click",()=>{const n=items.filter(i=>i.preso).length;if(!n)return;
     snapshot(`${n} prodott${n===1?'o rimosso':'i rimossi'}`);items=items.filter(i=>!i.preso);save();});
   $("svuota").addEventListener("click",()=>{if(!items.length)return;snapshot("Lista svuotata");items=[];save();});
@@ -632,22 +630,11 @@ const RDB=[
         used.add(r.id);if(m==="p"||m==="n"){prc[r.pr]=(prc[r.pr]||0)+1;dayPr[d].push(r.pr);}});}
     return {used,prc,dayPr};
   }
-  function proteinShare(meal){
-    const base={c:.20,p:.32,s:.14,n:.34}, active=M.prof.meals.filter(m=>base[m]);
-    const total=active.reduce((a,m)=>a+base[m],0)||1;
-    return (base[meal]||0)/total;
-  }
-  function portionFor(r,meal,date,pal){
-    if(!pal)return 1;
-    const dt=dayType(date,pal),tg=dt.train?pal.train:pal.rest;
-    if(!tg||!tg.P||!r.p)return 1;
-    const target=tg.P*proteinShare(meal);
-    return Math.max(.6,Math.min(2.5,Math.round(target/r.p*20)/20));
-  }
+  function proteinShare(meal){const base={c:.20,p:.32,s:.14,n:.34},act=M.prof.meals.filter(m=>base[m]);const z=act.reduce((a,m)=>a+base[m],0)||1;return (base[meal]||0)/z;}
+  function portionFor(r,meal,date,pal){if(!pal)return 1;const dt=dayType(date,pal),tg=dt.train?pal.train:pal.rest;if(!tg||!tg.P||!r.p)return 1;const goal=tg.P*proteinShare(meal);return Math.max(.6,Math.min(2.0,Math.round(goal/r.p*20)/20));}
   function score(r,meal,date,ctx,pal){
     const main=meal==="p"||meal==="n", dt=dayType(date,pal);
-    let s=Math.random()*3;
-    if(pal){const dtg=dayType(date,pal),tg=dtg.train?pal.train:pal.rest;if(tg&&tg.P){const x=portionFor(r,meal,date,pal),goal=tg.P*proteinShare(meal);s-=Math.abs(r.p*x-goal)/4;if(x>=.75&&x<=1.75)s+=2;}}
+    let s=Math.random()*3;if(pal){const dt=dayType(date,pal),tg=dt.train?pal.train:pal.rest;if(tg&&tg.P){const x=portionFor(r,meal,date,pal),goal=tg.P*proteinShare(meal);s-=Math.abs(r.p*x-goal)/4;if(x>=.75&&x<=1.75)s+=2;}}
     if(ctx.used.has(r.id)) s-=20;
     if(main){s-=2*(ctx.prc[r.pr]||0);if((ctx.dayPr[date]||[]).includes(r.pr))s-=3;
       if(dt.train){if(r.c>=55)s+=2;if(dt.legs&&r.c>=65)s+=1.5;} else if(r.c<=40)s+=1.5;}
@@ -690,6 +677,14 @@ const RDB=[
     let k=0,p=0,n=0; Object.values(M.plan[d]||{}).forEach(s=>{const r=getR(s.r);if(r){const x=+s.x||1;k+=r.k*x;p+=r.p*x;n++;}}); return {k:Math.round(k),p:Math.round(p),n};
   }
 
+  function logPlannedMeal(date,meal,slot,r){
+    const K="stayfit_diario_v1";let F;try{F=JSON.parse(localStorage.getItem(K)||"null")}catch(_){F=null}if(!F||typeof F!=="object")F={days:{},custom:[]};if(!F.days)F.days={};if(!F.days[date])F.days[date]={};
+    const map={c:"colazione",p:"pranzo",s:"merenda",n:"cena"},dm=map[meal];if(!dm)return false;if(!Array.isArray(F.days[date][dm]))F.days[date][dm]=[];
+    const x=+slot.x||1, sumIng=r.ing.map(i=>({n:i.n,q:i.q*x,u:i.u}));
+    const grams=sumIng.reduce((a,i)=>a+(i.u==="g"?i.q:i.u==="ml"?i.q:i.u==="pz"?i.q*100:0),0)||100;
+    F.days[date][dm].push({id:"menu_"+Date.now().toString(36),n:r.name,q:grams,amount:x,u:"porzione",k:(r.k*x)/(grams/100),p:(r.p*x)/(grams/100),c:(r.c*x)/(grams/100),f:Math.max(0,((r.k-r.p*4-r.c*4)/9)*x)/(grams/100),fromMenu:true});
+    localStorage.setItem(K,JSON.stringify(F));return true;
+  }
   function renderMenu(){
     const pal=readPal(), P=M.prof, t=today();
     let h=`<div class="card"><div class="row"><button type="button" data-wk="-1" aria-label="Settimana precedente">‹</button>
@@ -712,9 +707,9 @@ const RDB=[
         if(!P.meals.includes(m)) return;
         const s=slotOf(d,m), r=s&&getR(s.r);
         h+=`<div class="slot" data-d="${d}" data-m="${m}"><span class="ml">${l}</span>
-          ${r?`<button type="button" class="rn" data-open>${esc(r.name)}<small>⏱ ${r.min} min · ${Math.round(r.k*(+s.x||1))} kcal · ${Math.round(r.p*(+s.x||1))} g prot.${(+s.x||1)!==1?' · porzione ×'+String(+s.x||1).replace('.',','):''}${s.lo?' · ♻️ avanzi di ieri':''}${r.custom?' · ⭐ tua':''}</small></button>
+          ${r?`<button type="button" class="rn" data-open>${esc(r.name)}<small>⏱ ${r.min} min · ${r.k} kcal · ${r.p} g prot.${s.lo?' · ♻️ avanzi di ieri':''}${r.custom?' · ⭐ tua':''}</small></button>
             <button type="button" class="ib ${s.l?'on':''}" data-lock aria-label="${s.l?'Sblocca':'Blocca'} ${esc(r.name)}" aria-pressed="${s.l}">${s.l?'🔒':'🔓'}</button>
-            <button type="button" class="ib" data-swap aria-label="Cambia ${esc(r.name)}">🔄</button>`
+            <button type="button" class="ib" data-swap aria-label="Cambia ${esc(r.name)}">🔄</button><button type="button" class="ib" data-eaten aria-label="Ho mangiato ${esc(r.name)}">✓</button>`
           :`<button type="button" class="rn" data-pick><span class="small">— scegli un piatto —</span></button>
             <button type="button" class="ib" data-swap aria-label="Proponi un piatto">✨</button>`}</div>`;
       });
@@ -741,6 +736,7 @@ const RDB=[
     }
     const sl=b.closest(".slot");if(!sl)return;
     const d=sl.dataset.d,m=sl.dataset.m;cur={d,m};
+    if(b.hasAttribute("data-eaten")){const ss=slotOf(d,m),rr=ss&&getR(ss.r);if(rr&&confirm(`Registrare “${rr.name}” nel Diario Cibo di ${fmtDM(d)}?`)){logPlannedMeal(d,m,ss,rr);alert("Pasto registrato nel Diario Cibo.");}return;}
     if(b.hasAttribute("data-open")) openRd();
     else if(b.hasAttribute("data-pick")) openPick();
     else if(b.hasAttribute("data-lock")){const s=slotOf(d,m);if(s){s.l=!s.l;save();}}
@@ -754,13 +750,13 @@ const RDB=[
   }
   function openRd(){
     const s=slotOf(cur.d,cur.m), r=s&&getR(s.r);if(!r)return;
-    const P=M.prof, pers=P.pers, mult=+s.x||1;
+    const P=M.prof, pers=P.pers;
     $("rdT").textContent=r.name;
     const tl=r.tools.map(g=>g.split("|").filter(t=>P.tools.includes(t)).map(t=>TOOL_L[t]||t)[0]||g.split("|").map(t=>TOOL_L[t]||t).join(" o ")).join(", ");
     $("rdB").innerHTML=`<div class="small">${MEAL_L[cur.m]} · ${DOWL[dowOf(cur.d)]} ${fmtDM(cur.d)}${s.lo?' · ♻️ usa gli avanzi della cena di ieri':''}</div>
-      <p style="margin:8px 0">⏱ ${r.min} min${tl?` · 🍳 ${esc(tl)}`:''}<br>Porzione adattata: <b>${Math.round(r.k*mult)} kcal · ${Math.round(r.p*mult)} g proteine · ${Math.round(r.c*mult)} g carboidrati</b>${mult!==1?` · ×${String(mult).replace('.',',')}`:''}</p>
+      <p style="margin:8px 0">⏱ ${r.min} min${tl?` · 🍳 ${esc(tl)}`:''}<br>Per porzione: <b>${r.k} kcal · ${r.p} g proteine · ${r.c} g carboidrati</b></p>
       ${r.a.length?`<div class="small">Contiene: ${r.a.map(a=>ALL_L[a]||a).join(", ")}</div>`:''}
-      <b>Ingredienti${pers>1?` per ${pers} persone`:''}</b><ul>${r.ing.map(i=>`<li>${esc(i.n)}${i.q?` — ${fmtQ(i.q*pers*mult,i.u)}`:''}</li>`).join("")}</ul>
+      <b>Ingredienti${pers>1?` per ${pers} persone`:''}</b><ul>${r.ing.map(i=>`<li>${esc(i.n)}${i.q?` — ${fmtQ(i.q*pers,i.u)}`:''}</li>`).join("")}</ul>
       ${r.steps.length?`<b>Preparazione</b><ol>${r.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:''}`;
     $("rdLock").textContent=s.l?"🔓 Sblocca":"🔒 Blocca";
     $("dRd").showModal();
@@ -776,7 +772,7 @@ const RDB=[
     $("dPick").showModal();
   }
   $("pkB").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;
-    if(!M.plan[cur.d])M.plan[cur.d]={};{const rr=getR(b.dataset.r),pal=readPal();M.plan[cur.d][cur.m]={r:b.dataset.r,l:false,lo:false,x:rr?portionFor(rr,cur.m,cur.d,pal):1};}$("dPick").close();save();});
+    if(!M.plan[cur.d])M.plan[cur.d]={};M.plan[cur.d][cur.m]={r:b.dataset.r,l:false,lo:false};$("dPick").close();save();});
 
   function fmtQ(q,u){
     if(u==="g") return q>=1000?`${String(Math.round(q/100)/10).replace(".",",")} kg`:`${Math.round(q)} g`;
@@ -834,7 +830,7 @@ const RDB=[
     if(!a)return;const s=M.saved.find(x=>x.id===a.dataset.mo);if(!s)return;
     if(!confirm(`Applicare "${s.name}" alla settimana ${fmtDM(wk)}–${fmtDM(addD(wk,6))}? I piatti attuali verranno sostituiti.`))return;
     let skip=0;
-    for(let i=0;i<7;i++){const d=addD(wk,i);M.plan[d]={};Object.entries(s.days[i]||{}).forEach(([m,r])=>{if(MEAL_L[m]&&getR(r)){const rr=getR(r),pal=readPal();M.plan[d][m]={r,l:false,lo:false,x:portionFor(rr,m,d,pal)};}else skip++;});}
+    for(let i=0;i<7;i++){const d=addD(wk,i);M.plan[d]={};Object.entries(s.days[i]||{}).forEach(([m,r])=>{if(MEAL_L[m]&&getR(r))M.plan[d][m]={r,l:false,lo:false};else skip++;});}
     $("dMo").close();save();if(skip)alert(`${skip} piatti non sono più disponibili e sono stati saltati.`);
   });
 
