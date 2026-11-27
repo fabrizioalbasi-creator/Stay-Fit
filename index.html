@@ -154,6 +154,7 @@
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="undo">ANNULLA</button></div>
 
 <div class="bar">
+  <button type="button" id="azzeraSpunte">Azzera spunte</button>
   <button type="button" id="pulisci">Rimuovi presi</button>
   <button type="button" id="condividi">Condividi</button>
   <button type="button" id="svuota" class="dang">Svuota</button>
@@ -557,6 +558,9 @@ const RDB=[
   $("edDel").addEventListener("click",()=>{const it=items.find(i=>i.id===edId);$("dEd").close();
     if(it){snapshot(`"${it.nome}" eliminato`);items=items.filter(i=>i!==it);save();}});
 
+  $("azzeraSpunte").addEventListener("click",()=>{const n=items.filter(i=>i.preso).length;if(!n){alert("Non ci sono prodotti spuntati.");return;}
+    if(!confirm(`Togliere la spunta a ${n} prodott${n===1?'o':'i'} senza cancellare la lista?`))return;
+    snapshot(`${n} spunt${n===1?'a azzerata':'e azzerate'}`);items.forEach(i=>i.preso=false);save();});
   $("pulisci").addEventListener("click",()=>{const n=items.filter(i=>i.preso).length;if(!n)return;
     snapshot(`${n} prodott${n===1?'o rimosso':'i rimossi'}`);items=items.filter(i=>!i.preso);save();});
   $("svuota").addEventListener("click",()=>{if(!items.length)return;snapshot("Lista svuotata");items=[];save();});
@@ -628,9 +632,22 @@ const RDB=[
         used.add(r.id);if(m==="p"||m==="n"){prc[r.pr]=(prc[r.pr]||0)+1;dayPr[d].push(r.pr);}});}
     return {used,prc,dayPr};
   }
+  function proteinShare(meal){
+    const base={c:.20,p:.32,s:.14,n:.34}, active=M.prof.meals.filter(m=>base[m]);
+    const total=active.reduce((a,m)=>a+base[m],0)||1;
+    return (base[meal]||0)/total;
+  }
+  function portionFor(r,meal,date,pal){
+    if(!pal)return 1;
+    const dt=dayType(date,pal),tg=dt.train?pal.train:pal.rest;
+    if(!tg||!tg.P||!r.p)return 1;
+    const target=tg.P*proteinShare(meal);
+    return Math.max(.6,Math.min(2.5,Math.round(target/r.p*20)/20));
+  }
   function score(r,meal,date,ctx,pal){
     const main=meal==="p"||meal==="n", dt=dayType(date,pal);
     let s=Math.random()*3;
+    if(pal){const dtg=dayType(date,pal),tg=dtg.train?pal.train:pal.rest;if(tg&&tg.P){const x=portionFor(r,meal,date,pal),goal=tg.P*proteinShare(meal);s-=Math.abs(r.p*x-goal)/4;if(x>=.75&&x<=1.75)s+=2;}}
     if(ctx.used.has(r.id)) s-=20;
     if(main){s-=2*(ctx.prc[r.pr]||0);if((ctx.dayPr[date]||[]).includes(r.pr))s-=3;
       if(dt.train){if(r.c>=55)s+=2;if(dt.legs&&r.c>=65)s+=1.5;} else if(r.c<=40)s+=1.5;}
@@ -654,7 +671,7 @@ const RDB=[
     }
     if(!chosen){const c=candidates(meal,date,ctx,pal,exclude);chosen=c.length?c[0].r:null;}
     if(!M.plan[date]) M.plan[date]={};
-    if(chosen) M.plan[date][meal]={r:chosen.id,l:false,lo};
+    if(chosen) M.plan[date][meal]={r:chosen.id,l:false,lo,x:portionFor(chosen,meal,date,pal)};
     else delete M.plan[date][meal];
     return !!chosen;
   }
@@ -670,7 +687,7 @@ const RDB=[
   }
   const slotOf=(d,m)=>(M.plan[d]||{})[m];
   function dayTotals(d){
-    let k=0,p=0,n=0; Object.values(M.plan[d]||{}).forEach(s=>{const r=getR(s.r);if(r){k+=r.k;p+=r.p;n++;}}); return {k,p,n};
+    let k=0,p=0,n=0; Object.values(M.plan[d]||{}).forEach(s=>{const r=getR(s.r);if(r){const x=+s.x||1;k+=r.k*x;p+=r.p*x;n++;}}); return {k:Math.round(k),p:Math.round(p),n};
   }
 
   function renderMenu(){
@@ -695,7 +712,7 @@ const RDB=[
         if(!P.meals.includes(m)) return;
         const s=slotOf(d,m), r=s&&getR(s.r);
         h+=`<div class="slot" data-d="${d}" data-m="${m}"><span class="ml">${l}</span>
-          ${r?`<button type="button" class="rn" data-open>${esc(r.name)}<small>⏱ ${r.min} min · ${r.k} kcal · ${r.p} g prot.${s.lo?' · ♻️ avanzi di ieri':''}${r.custom?' · ⭐ tua':''}</small></button>
+          ${r?`<button type="button" class="rn" data-open>${esc(r.name)}<small>⏱ ${r.min} min · ${Math.round(r.k*(+s.x||1))} kcal · ${Math.round(r.p*(+s.x||1))} g prot.${(+s.x||1)!==1?' · porzione ×'+String(+s.x||1).replace('.',','):''}${s.lo?' · ♻️ avanzi di ieri':''}${r.custom?' · ⭐ tua':''}</small></button>
             <button type="button" class="ib ${s.l?'on':''}" data-lock aria-label="${s.l?'Sblocca':'Blocca'} ${esc(r.name)}" aria-pressed="${s.l}">${s.l?'🔒':'🔓'}</button>
             <button type="button" class="ib" data-swap aria-label="Cambia ${esc(r.name)}">🔄</button>`
           :`<button type="button" class="rn" data-pick><span class="small">— scegli un piatto —</span></button>
@@ -737,13 +754,13 @@ const RDB=[
   }
   function openRd(){
     const s=slotOf(cur.d,cur.m), r=s&&getR(s.r);if(!r)return;
-    const P=M.prof, pers=P.pers;
+    const P=M.prof, pers=P.pers, mult=+s.x||1;
     $("rdT").textContent=r.name;
     const tl=r.tools.map(g=>g.split("|").filter(t=>P.tools.includes(t)).map(t=>TOOL_L[t]||t)[0]||g.split("|").map(t=>TOOL_L[t]||t).join(" o ")).join(", ");
     $("rdB").innerHTML=`<div class="small">${MEAL_L[cur.m]} · ${DOWL[dowOf(cur.d)]} ${fmtDM(cur.d)}${s.lo?' · ♻️ usa gli avanzi della cena di ieri':''}</div>
-      <p style="margin:8px 0">⏱ ${r.min} min${tl?` · 🍳 ${esc(tl)}`:''}<br>Per porzione: <b>${r.k} kcal · ${r.p} g proteine · ${r.c} g carboidrati</b></p>
+      <p style="margin:8px 0">⏱ ${r.min} min${tl?` · 🍳 ${esc(tl)}`:''}<br>Porzione adattata: <b>${Math.round(r.k*mult)} kcal · ${Math.round(r.p*mult)} g proteine · ${Math.round(r.c*mult)} g carboidrati</b>${mult!==1?` · ×${String(mult).replace('.',',')}`:''}</p>
       ${r.a.length?`<div class="small">Contiene: ${r.a.map(a=>ALL_L[a]||a).join(", ")}</div>`:''}
-      <b>Ingredienti${pers>1?` per ${pers} persone`:''}</b><ul>${r.ing.map(i=>`<li>${esc(i.n)}${i.q?` — ${fmtQ(i.q*pers,i.u)}`:''}</li>`).join("")}</ul>
+      <b>Ingredienti${pers>1?` per ${pers} persone`:''}</b><ul>${r.ing.map(i=>`<li>${esc(i.n)}${i.q?` — ${fmtQ(i.q*pers*mult,i.u)}`:''}</li>`).join("")}</ul>
       ${r.steps.length?`<b>Preparazione</b><ol>${r.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:''}`;
     $("rdLock").textContent=s.l?"🔓 Sblocca":"🔒 Blocca";
     $("dRd").showModal();
@@ -759,7 +776,7 @@ const RDB=[
     $("dPick").showModal();
   }
   $("pkB").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;
-    if(!M.plan[cur.d])M.plan[cur.d]={};M.plan[cur.d][cur.m]={r:b.dataset.r,l:false,lo:false};$("dPick").close();save();});
+    if(!M.plan[cur.d])M.plan[cur.d]={};{const rr=getR(b.dataset.r),pal=readPal();M.plan[cur.d][cur.m]={r:b.dataset.r,l:false,lo:false,x:rr?portionFor(rr,cur.m,cur.d,pal):1};}$("dPick").close();save();});
 
   function fmtQ(q,u){
     if(u==="g") return q>=1000?`${String(Math.round(q/100)/10).replace(".",",")} kg`:`${Math.round(q)} g`;
@@ -773,7 +790,7 @@ const RDB=[
     let nd=0;
     for(let d=from;d<=end;d=addD(d,1)){const pl=M.plan[d]||{};
       Object.values(pl).forEach(s=>{const r=getR(s.r);if(!r)return;nd++;
-        r.ing.forEach(i=>{const k=norm(i.n)+"|"+i.u;if(!agg[k])agg[k]={n:i.n,u:i.u,q:0};agg[k].q+=i.q*pers;});});}
+        r.ing.forEach(i=>{const k=norm(i.n)+"|"+i.u;if(!agg[k])agg[k]={n:i.n,u:i.u,q:0};agg[k].q+=i.q*pers*(+s.x||1);});});}
     const pan=M.pantry.map(norm);
     shopRows=Object.values(agg).map(x=>({...x,cat:repOf(x.n),pan:pan.includes(norm(x.n))}))
       .sort((a,b)=>cfg.order.indexOf(a.cat)-cfg.order.indexOf(b.cat)||a.n.localeCompare(b.n));
@@ -817,7 +834,7 @@ const RDB=[
     if(!a)return;const s=M.saved.find(x=>x.id===a.dataset.mo);if(!s)return;
     if(!confirm(`Applicare "${s.name}" alla settimana ${fmtDM(wk)}–${fmtDM(addD(wk,6))}? I piatti attuali verranno sostituiti.`))return;
     let skip=0;
-    for(let i=0;i<7;i++){const d=addD(wk,i);M.plan[d]={};Object.entries(s.days[i]||{}).forEach(([m,r])=>{if(MEAL_L[m]&&getR(r))M.plan[d][m]={r,l:false,lo:false};else skip++;});}
+    for(let i=0;i<7;i++){const d=addD(wk,i);M.plan[d]={};Object.entries(s.days[i]||{}).forEach(([m,r])=>{if(MEAL_L[m]&&getR(r)){const rr=getR(r),pal=readPal();M.plan[d][m]={r,l:false,lo:false,x:portionFor(rr,m,d,pal)};}else skip++;});}
     $("dMo").close();save();if(skip)alert(`${skip} piatti non sono più disponibili e sono stati saltati.`);
   });
 
