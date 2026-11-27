@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<script>
+  /* Stay Fit si apre sempre sulla Palestra: Menu e Spesa si raggiungono dalle schede in alto (#menu / #lista) */
+  if(!location.hash) location.replace("palestra.html");
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2e7d32">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stay Fit">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Stay Fit</title>
+<style>
+  :root{--bg:#f4f6f4;--card:#fff;--txt:#1d1d1d;--muted:#6b6b6b;--acc:#2e7d32;--line:#e3e3e3;--done:#999;--red:#c62828;--soft:#e8f5e9;--blue:#1565c0}
+  @media (prefers-color-scheme:dark){:root{--bg:#121412;--card:#1e211e;--txt:#eee;--muted:#a0a0a0;--acc:#66bb6a;--line:#333;--done:#666;--red:#ef5350;--soft:#1f3322;--blue:#64a8ff}}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+  header{position:sticky;top:0;background:var(--acc);color:#fff;padding:12px 16px 0;padding-top:calc(12px + env(safe-area-inset-top));z-index:5}
+  .hrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  header h1{margin:0;font-size:1.2rem}
+  header button{background:rgba(255,255,255,.2);color:#fff;border:none;padding:8px 10px}
+  .tabs{display:flex;gap:4px;margin-top:10px}
+  .tabs button,.tabs a{flex:1;background:none;border:none;border-bottom:3px solid transparent;border-radius:0;color:#fff;opacity:.8;padding:8px 4px;font-size:.92rem;text-align:center;text-decoration:none;font-family:inherit}
+  .tabs .on{opacity:1;border-bottom-color:#fff;font-weight:700}
+  main{padding:12px;max-width:640px;margin:auto}
+  input,select,button,textarea{font-size:1rem;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--txt);min-width:0;font-family:inherit}
+  button{cursor:pointer;background:var(--card)}
+  button:disabled{opacity:.4}
+  button.pri{background:var(--acc);color:#fff;border:none;font-weight:600}
+  button.dang{color:var(--red)}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  #f{display:grid;grid-template-columns:1fr 64px 76px;gap:8px;background:var(--card);padding:12px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  #f #nome{grid-column:1/4}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0}
+  .chip{white-space:nowrap;padding:6px 12px;border-radius:20px;font-size:.85rem}
+  h2{font-size:.8rem;text-transform:uppercase;color:var(--muted);margin:16px 4px 6px;display:flex;justify-content:space-between}
+  ul.l{list-style:none;margin:0;padding:0;background:var(--card);border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  ul.l li{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-bottom:1px solid var(--line)}
+  ul.l li:last-child{border-bottom:none}
+  ul.l li input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc);flex:none;padding:0}
+  ul.l li .n{flex:1;word-break:break-word;background:none;border:none;text-align:left;padding:6px 4px;font-size:1rem}
+  ul.l li .q,ul.l li .nt{color:var(--muted);font-size:.85rem}
+  ul.l li .nt{display:block;font-style:italic}
+  ul.l li .p{font-size:.9rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+  ul.l li.done .n,ul.l li.done .p{text-decoration:line-through;color:var(--done)}
+  ul.l li .x{border:none;background:none;color:var(--muted);font-size:1.1rem;padding:6px 8px}
+  .empty{text-align:center;color:var(--muted);padding:40px 10px}
+  .tot{display:flex;gap:8px;margin-top:12px}
+  .tot div{flex:1;background:var(--card);border-radius:12px;padding:10px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .tot b{display:block;font-size:1.25rem;color:var(--acc);font-variant-numeric:tabular-nums}
+  .tot span{font-size:.75rem;color:var(--muted)}
+  .bar{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;gap:6px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));z-index:6}
+  .bar button{flex:1;font-size:.85rem;padding:10px 4px}
+  body.menu .bar{display:none}
+  #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));background:#323232;color:#fff;border-radius:10px;padding:8px 8px 8px 14px;display:none;align-items:center;gap:12px;z-index:8;max-width:94vw;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  body.menu #toast{bottom:calc(16px + env(safe-area-inset-bottom))}
+  #toast.show{display:flex}
+  #toast button{background:none;border:none;color:#8fd694;font-weight:700;padding:8px}
+  dialog{border:none;border-radius:14px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--txt)}
+  dialog::backdrop{background:rgba(0,0,0,.5)}
+  dialog form{padding:16px;max-height:85vh;overflow:auto}
+  dialog h3{margin:0 0 8px}
+  label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
+  dialog input:not([type=checkbox]),dialog select,dialog textarea{width:100%}
+  .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .sp{flex:1}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .ord{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
+  .ord span{flex:1}
+  .ord button{padding:6px 10px}
+  .err{color:var(--red);font-size:.85rem;min-height:1em;margin-top:6px}
+  .small{font-size:.85rem;color:var(--muted)}
+  .sec{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+  /* Menu */
+  .card{background:var(--card);border-radius:12px;padding:12px;margin-top:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .card h4{margin:0;font-size:1rem}
+  .day.today{outline:2px solid var(--acc)}
+  .badge{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:10px;background:var(--bg);color:var(--muted);border:1px solid var(--line);margin-left:4px}
+  .badge.tr{background:var(--blue);color:#fff;border:none}
+  .badge.leg{background:#ef6c00;color:#fff;border:none}
+  .slot{display:flex;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+  .slot .ml{width:72px;flex:none;font-size:.75rem;color:var(--muted);text-transform:uppercase}
+  .slot .rn{flex:1;text-align:left;background:none;border:none;padding:4px;font-size:.95rem}
+  .slot .rn small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+  .slot .ib{padding:6px 8px;font-size:1rem;background:none;border:1px solid var(--line)}
+  .slot .ib.on{background:var(--soft);border-color:var(--acc)}
+  .tgt{font-size:.82rem;color:var(--muted);margin-top:4px}
+  .tgt b{color:var(--txt)}
+  .info{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:.85rem;margin-top:8px}
+  .info.warn{background:#fff3e0;color:#5d3a00}
+  @media (prefers-color-scheme:dark){.info.warn{background:#3a2c18;color:#ffd08a}}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .checks{display:flex;flex-wrap:wrap;gap:6px}
+  .checks label{display:flex;align-items:center;gap:6px;margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:20px;color:var(--txt);font-size:.88rem}
+  .checks input{width:auto;margin:0;accent-color:var(--acc)}
+  .shr{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+  .shr input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
+  .shr label{flex:1;margin:0;color:var(--txt);font-size:.95rem}
+  .shr .q{color:var(--muted);font-size:.85rem}
+  .shr button{padding:4px 8px;font-size:.8rem}
+  .shr button.on{background:var(--soft);border-color:var(--acc)}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .tags span{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:3px 4px 3px 10px;font-size:.85rem;display:flex;align-items:center;gap:2px}
+  .tags button{border:none;background:none;padding:2px 6px;color:var(--muted)}
+  .rd ol,.rd ul{padding-left:20px;line-height:1.6;margin:6px 0}
+  .wk{font-weight:700;text-align:center}
+  /* Promemoria */
+  .pmr{border-top:1px solid var(--line);padding:10px 0}
+  .chkl{display:flex;gap:8px;align-items:center;color:var(--txt);margin:0;font-size:.98rem}
+  .chkl input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+  .pmr input[type=time],.pmr select{width:auto}
+  .pmr .ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+  .pmr .checks label{padding:4px 8px}
+  .pmr.off .ctl,.pmr.off .gc{display:none}
+  .gc{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .gc a{font-size:.85rem;padding:6px 10px;border:1px solid var(--line);border-radius:8px;color:var(--txt);text-decoration:none;background:var(--bg)}
+  .ncard{background:var(--soft);border-radius:10px;padding:10px;margin:6px 0 12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <h1>💪 Stay Fit</h1>
+    <small id="count">0/0</small>
+    <button type="button" id="openSet" aria-label="Impostazioni">⚙️</button>
+  </div>
+  <nav class="tabs">
+    <a href="palestra.html">🏋️ Palestra</a>
+    <button type="button" data-tab="menu">🍽️ Menu</button>
+    <button type="button" data-tab="lista" class="on">🛒 Spesa</button>
+  </nav>
+</header>
+<main>
+ <section id="vLista">
+  <form id="f" autocomplete="off">
+    <input id="nome" placeholder="Cosa devi comprare?" required aria-label="Prodotto">
+    <select id="cat" aria-label="Reparto"></select>
+    <input id="qta" placeholder="Q.tà" aria-label="Quantità">
+    <input id="prezzo" type="text" inputmode="decimal" maxlength="8" placeholder="€" aria-label="Prezzo in euro">
+    <button type="submit" class="pri" style="grid-column:1/4">Aggiungi</button>
+  </form>
+  <div class="chips" id="frequenti" aria-label="Prodotti frequenti"></div>
+  <div id="lista"></div>
+  <div class="tot" id="tot"></div>
+ </section>
+ <section id="vMenu" hidden></section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="undo">ANNULLA</button></div>
+
+<div class="bar">
+  <button type="button" id="pulisci">Rimuovi presi</button>
+  <button type="button" id="condividi">Condividi</button>
+  <button type="button" id="svuota" class="dang">Svuota</button>
+</div>
+
+<!-- Modifica prodotto -->
+<dialog id="dEd"><form id="fEd" method="dialog">
+  <h3>Modifica prodotto</h3>
+  <label for="edNome">Prodotto</label><input id="edNome" maxlength="80" required>
+  <label for="edQta">Quantità</label><input id="edQta" maxlength="30" placeholder="es. 2 kg">
+  <label for="edCat">Reparto</label><select id="edCat"></select>
+  <label for="edPrezzo">Prezzo (€)</label><input id="edPrezzo" type="text" inputmode="decimal" maxlength="8" placeholder="facoltativo, es. 2,50">
+  <label for="edNote">Note</label><textarea id="edNote" rows="2" maxlength="200" placeholder="es. marca X, solo se in offerta"></textarea>
+  <div class="err" id="edErr" aria-live="polite"></div>
+  <div class="acts"><button type="button" class="dang" id="edDel">Elimina</button><span class="sp"></span><button type="button" data-close>Annulla</button><button type="submit" class="pri">Salva</button></div>
+</form></dialog>
+
+<!-- Impostazioni -->
+<dialog id="dSet"><form method="dialog">
+  <h3>⚙️ Impostazioni</h3>
+  <b>Ordine dei reparti</b>
+  <p class="small" style="margin:4px 0 6px">Mettili nell'ordine in cui li trovi nel tuo supermercato: la lista seguirà questo percorso.</p>
+  <div id="ordList"></div>
+  <button type="button" id="ordReset" style="margin-top:8px">Ripristina ordine predefinito</button>
+  <div class="sec"><b>Backup</b>
+    <p class="small" style="margin:4px 0 6px">Lista, storico e menu sono salvati solo su questo telefono. Esporta un backup ogni tanto.</p>
+    <button type="button" class="pri" id="exp" style="width:100%">⬇ Esporta backup (.json)</button>
+    <label for="imp">Ripristina da file di backup</label>
+    <input type="file" id="imp" accept=".json,application/json">
+    <div class="err" id="impErr" aria-live="polite"></div>
+    <div id="preBox"></div>
+  </div>
+  <div class="sec"><b>⏰ Promemoria e notifiche</b>
+    <p class="small" style="margin:4px 0 6px">Avvisi di allenamento, pesata, menu e backup nel calendario del telefono.</p>
+    <button type="button" id="openPm" style="width:100%">Imposta promemoria</button>
+  </div>
+  <div class="acts"><span class="sp"></span><button type="button" data-close class="pri">Chiudi</button></div>
+</form></dialog>
+
+<!-- Promemoria -->
+<dialog id="dPm"><form id="fPm" method="dialog">
+  <h3>⏰ Promemoria e notifiche</h3>
+  <div class="ncard"><b>🔔 Notifiche dell'app</b>
+    <p class="small" id="pmNotSt" style="margin:4px 0 6px"></p>
+    <div class="row"><button type="button" id="pmNotOn">Attiva notifiche</button><button type="button" id="pmNotTest">Prova</button></div>
+  </div>
+  <b>📅 Promemoria nel calendario</b>
+  <p class="small" style="margin:4px 0 0">Scegli gli avvisi e aggiungili al calendario del telefono: ti avviserà anche ad app chiusa.</p>
+  <div id="pmList"></div>
+  <div class="err" id="pmErr" aria-live="polite"></div>
+  <div class="info" style="margin-top:4px">📅 <b>Google Calendar</b>: tocca i pulsanti sotto ogni promemoria (uno per evento).<br>📥 <b>Calendario Samsung, iPhone, Outlook</b>: usa «Scarica tutti» e apri il file scaricato.<br>Se cambi orari, elimina prima dal calendario gli eventi «Stay Fit» vecchi.</div>
+  <div class="acts"><button type="button" id="pmIcs" class="pri">📥 Scarica tutti (.ics)</button><span class="sp"></span><button type="button" data-close>Chiudi</button></div>
+</form></dialog>
+
+<!-- Profilo menu -->
+<dialog id="dPr"><form id="fPr" method="dialog">
+  <h3>🍽️ Profilo menu</h3>
+  <label for="pDiet">Tipo di dieta</label>
+  <select id="pDiet">
+    <option value="med">Mediterranea (tutto)</option>
+    <option value="veg">Vegetariana</option>
+    <option value="vegan">Vegana</option>
+    <option value="prot">Ricca di proteine</option>
+    <option value="low">Povera di carboidrati</option>
+  </select>
+  <label>Allergie e intolleranze (queste ricette vengono sempre escluse)</label>
+  <div class="checks" id="pAll"></div>
+  <label for="pNo">Cibi che non ti piacciono</label>
+  <input id="pNo" maxlength="200" placeholder="es. funghi, salmone, peperoni">
+  <p class="small" style="margin:4px 0 0">Separali con la virgola: le ricette che li contengono non vengono proposte.</p>
+  <label>Attrezzi in cucina</label>
+  <div class="checks" id="pTools"></div>
+  <label>Tempo massimo di preparazione</label>
+  <div class="grid2">
+    <div><label for="pTp" style="margin-top:0">Pranzo (lun–ven)</label><select id="pTp"></select></div>
+    <div><label for="pTn" style="margin-top:0">Cena (lun–ven)</label><select id="pTn"></select></div>
+  </div>
+  <label for="pTw">Sabato e domenica</label><select id="pTw"></select>
+  <div class="grid2">
+    <div><label for="pPers">Persone</label><input id="pPers" type="number" inputmode="numeric" min="1" max="8" step="1"></div>
+    <div></div>
+  </div>
+  <label>Pasti da pianificare</label>
+  <div class="checks" id="pMeals"></div>
+  <label>Giorni di allenamento</label>
+  <p class="small" style="margin:0 0 6px" id="pWkHint"></p>
+  <div id="pWeek"></div>
+  <div class="sec"><b>Le tue ricette</b>
+    <div id="pCustom"></div>
+    <button type="button" id="pAddRc" style="width:100%;margin-top:6px">+ Aggiungi una ricetta tua</button>
+  </div>
+  <div class="sec"><b>Sempre in casa</b>
+    <p class="small" style="margin:4px 0 0">Ingredienti che hai sempre in dispensa: non vengono aggiunti alla spesa in automatico.</p>
+    <div class="tags" id="pPantry"></div>
+    <div class="row" style="margin-top:6px"><input id="pPanNew" class="sp" maxlength="40" placeholder="es. sale, olio evo" aria-label="Nuovo ingrediente sempre in casa"><button type="button" id="pPanAdd">Aggiungi</button></div>
+  </div>
+  <div class="err" id="pErr" aria-live="polite"></div>
+  <div class="acts"><span class="sp"></span><button type="button" data-close>Annulla</button><button type="submit" class="pri">Salva</button></div>
+</form></dialog>
+
+<!-- Dettaglio ricetta -->
+<dialog id="dRd"><form method="dialog" class="rd">
+  <h3 id="rdT"></h3>
+  <div id="rdB"></div>
+  <div class="acts"><button type="button" id="rdSwap">🔄 Cambia</button><button type="button" id="rdLock">🔒 Blocca</button><button type="button" class="dang" id="rdDel">Togli</button><span class="sp"></span><button type="button" data-close class="pri">Chiudi</button></div>
+</form></dialog>
+
+<!-- Scelta piatto -->
+<dialog id="dPick"><form method="dialog">
+  <h3 id="pkT">Scegli un piatto</h3>
+  <p class="small" style="margin-top:0">Ricette compatibili con il tuo profilo, dalla più adatta.</p>
+  <div id="pkB"></div>
+  <div class="acts"><span class="sp"></span><button type="button" data-close>Chiudi</button></div>
+</form></dialog>
+
+<!-- Ingredienti in spesa -->
+<dialog id="dShop"><form id="fShop" method="dialog">
+  <h3>🛒 Ingredienti del menu</h3>
+  <p class="small" id="shInfo" style="margin-top:0"></p>
+  <div id="shB"></div>
+  <div class="acts"><span class="sp"></span><button type="button" data-close>Annulla</button><button type="submit" class="pri" id="shGo">Aggiungi alla lista</button></div>
+</form></dialog>
+
+<!-- Modelli -->
+<dialog id="dMo"><form method="dialog">
+  <h3>📂 Menu salvati</h3>
+  <div id="moB"></div>
+  <div class="acts"><span class="sp"></span><button type="button" data-close class="pri">Chiudi</button></div>
+</form></dialog>
+
+<!-- Ricetta personale -->
+<dialog id="dRc"><form id="fRc" method="dialog">
+  <h3>Nuova ricetta</h3>
+  <label for="rcN">Nome</label><input id="rcN" maxlength="60" required>
+  <label>Per quali pasti</label><div class="checks" id="rcM"></div>
+  <div class="grid2">
+    <div><label for="rcMin">Minuti di preparazione</label><input id="rcMin" type="number" inputmode="numeric" min="1" max="240" required></div>
+    <div><label for="rcPr">Fonte proteica</label><select id="rcPr"></select></div>
+  </div>
+  <label for="rcD">Adatta a dieta</label>
+  <select id="rcD"><option value="">Nessuna restrizione (contiene carne o pesce)</option><option value="veg">Vegetariana</option><option value="vegan">Vegana</option></select>
+  <label>Attrezzi necessari</label><div class="checks" id="rcT"></div>
+  <label>Allergeni contenuti</label><div class="checks" id="rcA"></div>
+  <div class="grid2" style="grid-template-columns:1fr 1fr 1fr">
+    <div><label for="rcK">kcal/porzione</label><input id="rcK" type="number" inputmode="numeric" min="0" max="3000"></div>
+    <div><label for="rcP">Proteine g</label><input id="rcP" type="number" inputmode="numeric" min="0" max="300"></div>
+    <div><label for="rcC">Carboidrati g</label><input id="rcC" type="number" inputmode="numeric" min="0" max="500"></div>
+  </div>
+  <label for="rcI">Ingredienti per 1 persona (uno per riga)</label>
+  <textarea id="rcI" rows="5" placeholder="150 g petto di pollo&#10;80 g riso basmati&#10;2 uova&#10;10 ml olio evo"></textarea>
+  <label for="rcS">Preparazione (un passaggio per riga)</label>
+  <textarea id="rcS" rows="3"></textarea>
+  <div class="err" id="rcErr" aria-live="polite"></div>
+  <div class="acts"><span class="sp"></span><button type="button" data-close>Annulla</button><button type="submit" class="pri">Salva ricetta</button></div>
+</form></dialog>
+
+<script>
+(function(){
+  const CAT=["Frutta e verdura","Pane e forno","Latticini","Carne e pesce","Dispensa","Surgelati","Bevande","Casa e igiene","Altro"];
+  /* Stesse chiavi delle versioni precedenti: i dati già presenti restano */
+  const KEY="spesa_items_v1", KH="spesa_storico_v1", KC="spesa_cfg_v1", KPRE="spesa_pre_v2", KM="spesa_menu_v1", KPAL="palestra_v1";
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+  const eur=n=>n.toLocaleString("it-IT",{style:"currency",currency:"EUR"});
+  const uid=()=>Date.now()+Math.random();
+  const norm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+  const read=(k,def)=>{const raw=localStorage.getItem(k);if(raw==null)return {v:def,raw:null};try{return {v:JSON.parse(raw),raw};}catch(_){return {v:def,raw,bad:true};}};
+
+  let ri=read(KEY,[]), rh=read(KH,{}), rc=read(KC,{}), rm=read(KM,{});
+  [[KEY,ri],[KH,rh],[KC,rc],[KM,rm]].forEach(([k,r])=>{if(r.bad){try{localStorage.setItem(k+"_illeggibile_"+Date.now(),r.raw);}catch(_){}}});
+  if((ri.raw||rh.raw)&&!localStorage.getItem(KPRE)){
+    try{localStorage.setItem(KPRE,JSON.stringify({items:ri.v,storico:rh.v,data:new Date().toISOString().slice(0,10)}));}catch(_){}
+  }
+  let items=Array.isArray(ri.v)?ri.v:[];
+  let storico=rh.v&&typeof rh.v==="object"&&!Array.isArray(rh.v)?rh.v:{};
+  let cfg=rc.v&&typeof rc.v==="object"?rc.v:{};
+  let M=rm.v&&typeof rm.v==="object"&&!Array.isArray(rm.v)?rm.v:{};
+  let view=location.hash==="#menu"?"menu":"lista";
+
+  function normalize(){
+    items=items.filter(i=>i&&typeof i.nome==="string"&&i.nome.trim()).map(i=>({
+      id:i.id??uid(), nome:i.nome.trim().slice(0,80), qta:String(i.qta??"").slice(0,30),
+      cat:CAT.includes(i.cat)?i.cat:"Altro", preso:!!i.preso,
+      prezzo:(typeof i.prezzo==="number"&&isFinite(i.prezzo)&&i.prezzo>=0&&i.prezzo<=9999)?i.prezzo:null,
+      note:String(i.note??"").slice(0,200),
+      mq:(i.mq&&typeof i.mq.q==="number"&&isFinite(i.mq.q)&&["g","ml","pz"].includes(i.mq.u))?{q:i.mq.q,u:i.mq.u}:null}));
+    Object.keys(storico).forEach(k=>{const s=storico[k];if(!s||typeof s.nome!=="string"){delete storico[k];return;}
+      if(!CAT.includes(s.cat))s.cat="Altro";s.n=+s.n||1;});
+    const o=Array.isArray(cfg.order)?cfg.order.filter(c=>CAT.includes(c)):[];
+    cfg.order=[...new Set([...o,...CAT])];
+    normMenu();
+  }
+  const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(items));localStorage.setItem(KH,JSON.stringify(storico));localStorage.setItem(KC,JSON.stringify(cfg));localStorage.setItem(KM,JSON.stringify(M));return true;}
+    catch(e){alert("Impossibile salvare i dati sul telefono.");return false;}};
+  const save=()=>{persist();render();};
+
+  /* =================== MENU: dati =================== */
+/* ---------- RICETTARIO (dosi per 1 persona; kcal, proteine e carboidrati per porzione, indicativi) ----------
+ [id, nome, pasti (c=colazione s=spuntino p=pranzo n=cena), minuti, attrezzi ("," = servono tutti, "|" = ne basta uno),
+  dieta (vegan/veg/""), allergeni, fonte proteica, kcal, proteine g, carboidrati g, ingredienti "nome:q:unità;...", passaggi "a|b", avanzi→id] */
+const RDB=[
+["c1","Yogurt greco con avena e frutti di bosco","c",5,"","veg","lattosio,glutine","latticini",380,28,45,"yogurt greco 0%:200:g;fiocchi d'avena:40:g;frutti di bosco:100:g;miele:10:g","Versa lo yogurt in una ciotola.|Aggiungi avena, frutti di bosco e un filo di miele."],
+["c2","Porridge con banana","c",10,"fornelli|microonde","veg","lattosio,glutine","latticini",420,20,62,"fiocchi d'avena:60:g;latte parzialmente scremato:250:ml;banana:1:pz","Cuoci avena e latte per 4–5 minuti mescolando (oppure 2 minuti al microonde).|Completa con la banana a rondelle."],
+["c3","Toast integrale con uova strapazzate","c",10,"fornelli","veg","glutine,uova","uova",400,24,35,"pane integrale:60:g;uova:2:pz;pomodorini:80:g","Strapazza le uova in padella antiaderente a fuoco basso.|Servi sul pane tostato con i pomodorini."],
+["c4","Pancake di avena e albumi","c",15,"fornelli|piastra","veg","uova,glutine","uova",360,28,42,"fiocchi d'avena:50:g;albumi:150:g;banana:1:pz","Schiaccia o frulla avena, albumi e mezza banana.|Cuoci piccoli pancake in padella antiaderente 2 minuti per lato.|Servi con il resto della banana."],
+["c5","Frullato proteico banana e arachidi","c",5,"frullatore|robot","veg","lattosio,frutta_guscio","latticini",380,27,45,"latte parzialmente scremato:250:ml;banana:1:pz;yogurt greco 0%:100:g;burro di arachidi:10:g","Metti tutto nel frullatore.|Frulla 30 secondi e servi subito."],
+["c6","Pane, ricotta e marmellata","c",5,"","veg","glutine,lattosio","latticini",380,18,55,"pane integrale:70:g;ricotta:80:g;marmellata:20:g","Spalma ricotta e marmellata sulle fette di pane."],
+["c7","Frullato vegano avena e soia","c",5,"frullatore|robot","vegan","soia,glutine","legumi",360,16,52,"bevanda di soia:250:ml;fiocchi d'avena:40:g;banana:1:pz;semi di chia:10:g","Frulla tutti gli ingredienti fino a ottenere una crema liscia."],
+["c8","Toast con avocado e pomodorini","c",5,"","vegan","glutine","veg",340,9,40,"pane integrale:70:g;avocado:0.5:pz;pomodorini:80:g","Tosta il pane, anche in padella.|Schiaccia l'avocado con un pizzico di sale e completa con i pomodorini."],
+["s1","Mela e mandorle","s",2,"","vegan","frutta_guscio","veg",200,6,22,"mela:1:pz;mandorle:20:g",""],
+["s2","Yogurt greco e noci","s",2,"","veg","lattosio,frutta_guscio","latticini",190,18,8,"yogurt greco 0%:150:g;noci:15:g",""],
+["s3","Gallette di riso e bresaola","s",2,"","","","carne",180,18,20,"gallette di riso:3:pz;bresaola:50:g",""],
+["s4","Hummus e carote","s",5,"","vegan","","legumi",180,6,18,"hummus:60:g;carote:150:g","Taglia le carote a bastoncini e intingile nell'hummus."],
+["s5","Banana e burro di arachidi","s",2,"","vegan","frutta_guscio","veg",220,6,30,"banana:1:pz;burro di arachidi:15:g",""],
+["s6","Kefir con frutti di bosco","s",2,"","veg","lattosio","latticini",170,9,24,"kefir:200:ml;frutti di bosco:80:g",""],
+["m1","Pasta al tonno e pomodorini","pn",20,"fornelli","","glutine,pesce","pesce",560,35,78,"pasta integrale:90:g;tonno al naturale:80:g;pomodorini:150:g;olio evo:10:g","Cuoci la pasta in acqua salata.|Salta i pomodorini in padella con l'olio per 5 minuti.|Aggiungi il tonno sgocciolato e manteca la pasta."],
+["m2","Pasta e ceci","pn",25,"fornelli","vegan","glutine","legumi",520,21,80,"pasta corta:70:g;ceci cotti:150:g;passata di pomodoro:100:g;cipolla:30:g;olio evo:10:g","Soffriggi la cipolla nell'olio, aggiungi ceci, passata e un mestolo d'acqua.|Dopo 5 minuti schiaccia metà dei ceci e cuoci la pasta nel sugo, allungando con acqua calda."],
+["m3","Pasta e lenticchie","pn",30,"fornelli|pressione","vegan","glutine","legumi",500,24,78,"pasta corta:70:g;lenticchie secche:50:g;carote:50:g;cipolla:30:g;olio evo:10:g","Cuoci le lenticchie con carota e cipolla per 20 minuti (8 in pentola a pressione).|Aggiungi acqua e cuoci la pasta insieme alle lenticchie."],
+["m4","Riso basmati con pollo e zucchine","pn",25,"fornelli","","","carne",550,42,72,"riso basmati:80:g;petto di pollo:150:g;zucchine:150:g;olio evo:10:g","Cuoci il riso (se vuoi, cuocine il doppio per il pranzo di domani).|Rosola il pollo a cubetti con l'olio, aggiungi le zucchine e cuoci 8 minuti.|Unisci il riso e servi.","m5"],
+["m5","Insalata di riso con tonno","p",15,"fornelli","","pesce","pesce",520,30,72,"riso:80:g;tonno al naturale:80:g;pomodorini:100:g;mais:50:g;olio evo:10:g","Cuoci il riso e raffreddalo sotto l'acqua (oppure usa quello avanzato).|Condisci con tonno, pomodorini, mais e olio."],
+["m6","Pollo alla piastra con patate al forno","pn",40,"piastra|fornelli,forno|airfryer","","","carne",520,42,48,"petto di pollo:150:g;patate:250:g;olio evo:10:g;rosmarino:2:g","Taglia le patate a spicchi, condiscile con olio e rosmarino e cuocile a 200 °C per 30 minuti (20 in friggitrice ad aria).|Cuoci il pollo alla piastra 4 minuti per lato."],
+["m7","Salmone al forno con patate","pn",35,"forno|airfryer","","pesce","pesce",600,35,45,"salmone:150:g;patate:250:g;olio evo:5:g;limone:0.5:pz","Cuoci le patate a spicchi a 200 °C per 15 minuti.|Aggiungi il salmone e cuoci altri 12–15 minuti (in friggitrice ad aria 10 minuti a 180 °C).|Completa con il limone."],
+["m8","Salmone al vapore con riso e broccoli","pn",25,"vaporiera|fornelli","","pesce","pesce",580,36,60,"salmone:130:g;riso basmati:70:g;broccoli:200:g","Cuoci il riso (se vuoi, cuocine il doppio per il pranzo di domani).|Cuoci salmone e broccoli al vapore per 12 minuti, oppure in padella con coperchio e un dito d'acqua.","m30"],
+["m9","Merluzzo con pomodorini e pane","pn",30,"forno|airfryer","","pesce,glutine","pesce",420,34,40,"filetto di merluzzo:200:g;pomodorini:150:g;pane integrale:60:g;olio evo:10:g","Disponi merluzzo e pomodorini in una teglia con olio e sale.|Cuoci a 200 °C per 15–18 minuti (12 in friggitrice ad aria).|Servi con il pane."],
+["m10","Frittata di zucchine con pane","pn",20,"fornelli|forno|airfryer","veg","uova,glutine","uova",450,24,35,"uova:3:pz;zucchine:200:g;pane integrale:50:g;olio evo:5:g","Rosola le zucchine a rondelle.|Aggiungi le uova sbattute e cuoci a fuoco basso con il coperchio 8 minuti, poi gira (oppure 15 minuti in forno a 180 °C)."],
+["m11","Omelette con prosciutto cotto e insalata","pn",10,"fornelli","","uova","uova",420,34,6,"uova:3:pz;prosciutto cotto:50:g;insalata:100:g;olio evo:5:g","Sbatti le uova, versale in padella e aggiungi il prosciutto.|Piega l'omelette e servi con l'insalata."],
+["m12","Insalata greca con feta","pn",10,"","veg","lattosio","latticini",420,18,15,"feta:80:g;pomodori:200:g;cetrioli:150:g;olive:30:g;olio evo:10:g","Taglia pomodori e cetrioli, aggiungi feta a cubetti e olive.|Condisci con olio e origano."],
+["m13","Bowl di quinoa, ceci e verdure","pn",25,"fornelli","vegan","","legumi",520,20,70,"quinoa:70:g;ceci cotti:120:g;zucchine:100:g;peperoni:100:g;olio evo:10:g","Cuoci la quinoa per 15 minuti.|Salta le verdure in padella, unisci ceci e quinoa e condisci con l'olio."],
+["m14","Hamburger di manzo con patate","pn",30,"piastra|fornelli,forno|airfryer","","","carne",620,38,45,"hamburger di manzo:150:g;patate:200:g;insalata:80:g","Cuoci le patate a spicchi in forno o in friggitrice ad aria.|Cuoci l'hamburger alla piastra 3–4 minuti per lato.|Servi con l'insalata."],
+["m15","Tacchino al limone con riso","pn",20,"fornelli","","glutine","carne",520,40,65,"fesa di tacchino:150:g;riso basmati:70:g;limone:0.5:pz;farina:10:g;olio evo:10:g","Cuoci il riso.|Infarina le fettine, rosolale nell'olio e sfuma con il succo di limone."],
+["m16","Polpette al sugo con pane","pn",40,"fornelli","","uova,glutine,lattosio","carne",620,38,42,"macinato di manzo:150:g;uova:1:pz;pangrattato:20:g;grana:10:g;passata di pomodoro:200:g;pane integrale:50:g","Impasta macinato, uovo, pangrattato e grana e forma le polpette.|Cuocile nel sugo per 20 minuti a fuoco basso."],
+["m17","Orata al forno con verdure","pn",35,"forno|airfryer","","pesce","pesce",430,38,18,"filetti di orata:200:g;zucchine:150:g;pomodorini:100:g;olio evo:10:g","Metti i filetti in teglia con le verdure, olio e sale.|Cuoci a 200 °C per 20 minuti (12 in friggitrice ad aria)."],
+["m18","Tonno fresco alla piastra con insalata","pn",15,"piastra|fornelli","","pesce","pesce",380,40,10,"tonno fresco:150:g;insalata:100:g;pomodorini:100:g;olio evo:10:g","Cuoci il tonno sulla piastra ben calda 1–2 minuti per lato.|Servilo a fette con insalata e pomodorini."],
+["m19","Gamberi e zucchine con riso","pn",20,"fornelli","","crostacei","pesce",480,32,65,"gamberi:150:g;zucchine:150:g;riso basmati:70:g;olio evo:10:g;aglio:1:pz","Cuoci il riso.|Salta aglio e zucchine, aggiungi i gamberi e cuoci 3 minuti.|Unisci il riso."],
+["m20","Tofu saltato con verdure e riso","pn",20,"fornelli","vegan","soia,glutine","legumi",520,26,65,"tofu:150:g;peperoni:100:g;zucchine:100:g;riso basmati:70:g;salsa di soia:10:ml","Cuoci il riso.|Rosola il tofu a cubetti, aggiungi le verdure e la salsa di soia e cuoci 6 minuti."],
+["m21","Zuppa di legumi e cereali con crostini","pn",40,"pressione|fornelli","vegan","glutine","legumi",480,22,70,"mix legumi e cereali secchi:80:g;carote:50:g;cipolla:30:g;pane integrale:40:g;olio evo:10:g","Cuoci il mix con carota e cipolla in acqua per 35 minuti (15 in pentola a pressione).|Servi con il pane tostato e un filo d'olio."],
+["m22","Minestrone con grana e crostini","pn",25,"pressione|fornelli","veg","lattosio,glutine","veg",400,16,55,"minestrone surgelato:300:g;grana:15:g;pane integrale:40:g;olio evo:10:g","Cuoci il minestrone per 20 minuti (8 in pentola a pressione).|Servi con grana, olio e pane tostato."],
+["m23","Pizza margherita con base pronta","pn",25,"forno","veg","glutine,lattosio","latticini",700,30,90,"base per pizza:1:pz;passata di pomodoro:80:g;mozzarella:125:g;basilico:3:g","Stendi passata e mozzarella sulla base.|Cuoci in forno a 220 °C per 12–15 minuti e completa con il basilico."],
+["m24","Piadina con bresaola, rucola e grana","pn",10,"piastra|fornelli","","glutine,lattosio","carne",520,34,52,"piadina:1:pz;bresaola:60:g;rucola:30:g;grana:15:g","Scalda la piadina sulla piastra.|Farciscila con bresaola, rucola e scaglie di grana."],
+["m25","Wrap di pollo e verdure","pn",20,"piastra|fornelli","","glutine,lattosio","carne",540,38,50,"tortilla:1:pz;petto di pollo:120:g;peperoni:80:g;insalata:40:g;yogurt greco 0%:50:g","Cuoci il pollo a striscioline con i peperoni.|Farcisci la tortilla con pollo, insalata e una salsa di yogurt."],
+["m26","Risotto alla zucca","pn",35,"fornelli|pressione","veg","lattosio","veg",520,14,85,"riso carnaroli:80:g;zucca:200:g;cipolla:30:g;grana:15:g;olio evo:10:g","Rosola cipolla e zucca a dadini e tosta il riso.|Cuoci 18 minuti aggiungendo acqua o brodo caldo (7 minuti in pentola a pressione).|Manteca con il grana."],
+["m27","Insalata di orzo con verdure e feta","p",25,"fornelli","veg","glutine,lattosio","latticini",500,20,68,"orzo perlato:70:g;feta:60:g;pomodorini:100:g;cetrioli:100:g;olio evo:10:g","Cuoci l'orzo per 20 minuti e raffreddalo.|Condiscilo con verdure a cubetti, feta e olio."],
+["m28","Uova al pomodoro con pane","pn",15,"fornelli","veg","uova,glutine","uova",430,22,35,"uova:2:pz;passata di pomodoro:200:g;pane integrale:60:g;olio evo:10:g","Scalda la passata con l'olio per 5 minuti.|Rompi le uova nel sugo, copri e cuoci 6 minuti. Servi con il pane."],
+["m29","Pollo al curry con riso","pn",30,"fornelli","","","carne",600,40,70,"petto di pollo:150:g;riso basmati:70:g;latte di cocco:60:ml;cipolla:30:g;curry:3:g","Cuoci il riso (se vuoi, cuocine il doppio per il pranzo di domani).|Rosola cipolla e pollo, aggiungi curry e latte di cocco e cuoci 10 minuti.","m5"],
+["m30","Poke bowl di salmone","p",15,"fornelli","","pesce,soia,glutine","pesce",620,34,70,"salmone:120:g;riso basmati:70:g;avocado:0.5:pz;edamame surgelati:50:g;salsa di soia:10:ml","Cuoci il riso e lascialo intiepidire (oppure usa quello avanzato).|Componi la ciotola con salmone a cubetti (già abbattuto, oppure scottato in padella), avocado ed edamame e condisci con la salsa di soia."],
+["m31","Vellutata di zucca con ceci tostati","pn",30,"fornelli,frullatore|robot","vegan","","legumi",380,14,52,"zucca:300:g;patate:100:g;ceci cotti:100:g;cipolla:30:g;olio evo:10:g","Cuoci zucca, patata e cipolla in poca acqua per 20 minuti, poi frulla.|Tosta i ceci in padella e aggiungili sopra."],
+["m32","Pesce spada alla piastra con patate al vapore","pn",25,"piastra|fornelli,vaporiera|fornelli","","pesce","pesce",480,38,42,"pesce spada:150:g;patate:200:g;olio evo:10:g;limone:0.5:pz","Cuoci le patate al vapore o lessate per 20 minuti.|Cuoci il pesce spada sulla piastra 2–3 minuti per lato."],
+["m33","Cous cous con pollo e verdure","pn",20,"fornelli","","glutine","carne",560,38,68,"cous cous:70:g;petto di pollo:130:g;zucchine:100:g;peperoni:100:g;olio evo:10:g","Reidrata il cous cous con acqua bollente per 5 minuti.|Salta pollo e verdure in padella e uniscili al cous cous."],
+["m34","Insalata di pollo, avocado e uova","pn",15,"fornelli|piastra","","uova","carne",520,46,10,"petto di pollo:130:g;uova:1:pz;avocado:0.5:pz;insalata:100:g;olio evo:5:g","Cuoci il pollo alla piastra o in padella e rassoda l'uovo (9 minuti).|Componi l'insalata con l'avocado a fette."],
+["m35","Lenticchie in umido con riso","pn",30,"pressione|fornelli","vegan","","legumi",520,24,85,"lenticchie secche:70:g;riso basmati:60:g;passata di pomodoro:100:g;cipolla:30:g;olio evo:10:g","Cuoci le lenticchie con cipolla e passata per 25 minuti (10 in pentola a pressione).|Servi con il riso."],
+["m36","Burger di legumi con patate","pn",25,"forno|airfryer","vegan","glutine","legumi",520,22,62,"burger di legumi:2:pz;patate:200:g;insalata:80:g","Cuoci patate a spicchi e burger a 200 °C per 20–25 minuti (15 in friggitrice ad aria).|Servi con l'insalata."],
+["m37","Pasta al pesto e fagiolini","pn",20,"fornelli","veg","glutine,lattosio,frutta_guscio","veg",580,18,78,"pasta integrale:90:g;pesto:30:g;fagiolini:150:g","Cuoci fagiolini e pasta nella stessa pentola, i fagiolini 5 minuti prima.|Condisci con il pesto."],
+["m38","Caprese con pane","pn",5,"","veg","lattosio,glutine","latticini",520,26,40,"mozzarella:125:g;pomodori:200:g;pane integrale:60:g;olio evo:10:g;basilico:3:g","Affetta pomodori e mozzarella e alternali nel piatto.|Condisci con olio e basilico e servi con il pane."],
+["m39","Tagliata di manzo con rucola e grana","pn",15,"piastra|fornelli","","lattosio","carne",480,45,4,"controfiletto di manzo:180:g;rucola:50:g;grana:15:g;olio evo:10:g","Cuoci la carne sulla piastra ben calda 3 minuti per lato e lasciala riposare 2 minuti.|Tagliala a fette e servila su rucola con scaglie di grana."],
+["m40","Merluzzo impanato con insalata","pn",20,"airfryer|forno","","pesce,glutine","pesce",420,36,28,"filetto di merluzzo:200:g;pangrattato:30:g;insalata:100:g;olio evo:5:g","Passa il merluzzo nel pangrattato con un filo d'olio.|Cuocilo in friggitrice ad aria a 190 °C per 10–12 minuti (o 15 minuti in forno a 200 °C)."],
+["m41","Zucchine ripiene di carne","pn",45,"forno|airfryer","","lattosio,glutine,uova","carne",480,34,22,"zucchine:300:g;macinato di manzo:120:g;grana:10:g;pangrattato:15:g;uova:1:pz","Svuota le zucchine e mescola la polpa con macinato, uovo, grana e pangrattato.|Riempile e cuocile a 190 °C per 30 minuti (20 in friggitrice ad aria)."],
+["m42","Tofu croccante con verdure grigliate","pn",25,"airfryer|forno","vegan","soia","legumi",380,26,14,"tofu:180:g;zucchine:150:g;melanzane:150:g;olio evo:10:g","Taglia il tofu a cubetti e cuocilo in friggitrice ad aria a 200 °C per 15 minuti (20 in forno).|Cuoci insieme le verdure a fette con un filo d'olio."],
+["m43","Fagioli all'uccelletto con pane","pn",25,"fornelli","vegan","glutine","legumi",480,22,65,"fagioli cannellini cotti:200:g;passata di pomodoro:150:g;aglio:1:pz;salvia:2:g;pane integrale:50:g;olio evo:10:g","Soffriggi aglio e salvia nell'olio, aggiungi passata e fagioli.|Cuoci 15 minuti e servi con il pane."],
+["m44","Patate al microonde con uova e spinaci","pn",15,"microonde,fornelli","veg","uova","uova",450,22,45,"patate:250:g;uova:2:pz;spinaci:150:g;olio evo:5:g","Buca le patate con una forchetta e cuocile al microonde per 8–10 minuti.|Salta gli spinaci in padella e aggiungi le uova strapazzate."],
+["m45","Vellutata di lenticchie rosse con crostini","pn",25,"fornelli","vegan","glutine","legumi",460,26,70,"lenticchie rosse:70:g;carote:80:g;cipolla:30:g;pane integrale:40:g;olio evo:10:g","Cuoci lenticchie, carota e cipolla in acqua per 20 minuti: le lenticchie rosse si sfaldano da sole.|Servi con olio e pane tostato."],
+["m46","Bresaola, rucola e grana con pane","pn",5,"","","lattosio,glutine","carne",430,38,40,"bresaola:80:g;rucola:50:g;grana:15:g;pane integrale:60:g;limone:0.5:pz","Disponi la bresaola, aggiungi rucola, grana e succo di limone.|Servi con il pane."],
+["m47","Insalata di ceci e tonno","pn",10,"","","pesce","pesce",480,34,40,"ceci cotti:150:g;tonno al naturale:80:g;cipolla rossa:20:g;pomodorini:100:g;olio evo:10:g","Sciacqua i ceci e uniscili a tonno, cipolla e pomodorini.|Condisci con olio e sale."],
+["m48","Frittata di albumi e spinaci","pn",25,"forno|airfryer|fornelli","veg","uova,lattosio","uova",280,32,8,"albumi:250:g;spinaci:150:g;grana:10:g","Mescola albumi, spinaci tritati e grana.|Cuoci in padella con coperchio 10 minuti, oppure in forno a 180 °C per 20 minuti."]
+];
+
+  const MEALS=[["c","Colazione"],["p","Pranzo"],["s","Spuntino"],["n","Cena"]];
+  const MEAL_L=Object.fromEntries(MEALS);
+  const TOOLS=[["fornelli","Fornelli"],["forno","Forno"],["airfryer","Friggitrice ad aria"],["microonde","Microonde"],["piastra","Piastra"],["frullatore","Frullatore"],["robot","Robot da cucina"],["vaporiera","Vaporiera"],["pressione","Pentola a pressione"]];
+  const TOOL_L=Object.fromEntries(TOOLS);
+  const ALLERG=[["lattosio","Lattosio"],["glutine","Glutine"],["uova","Uova"],["pesce","Pesce"],["crostacei","Crostacei e molluschi"],["frutta_guscio","Frutta a guscio e arachidi"],["soia","Soia"]];
+  const ALL_L=Object.fromEntries(ALLERG);
+  const PROT=[["carne","Carne"],["pesce","Pesce"],["legumi","Legumi / soia"],["uova","Uova"],["latticini","Latticini"],["veg","Vegetale / altro"]];
+  const DIET_L={med:"Mediterranea",veg:"Vegetariana",vegan:"Vegana",prot:"Ricca di proteine",low:"Povera di carboidrati"};
+  const DOW=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"], DOWL=["Domenica","Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato"];
+  const TIMES=[10,15,20,30,40,60,90];
+  const LEGS=["quadricipiti","femorali","glutei","polpacci","gambe"];
+  const parseIng=s=>String(s||"").split(";").filter(Boolean).map(x=>{const [n,q,u]=x.split(":");return {n,q:+q||0,u:u||""};});
+  const BUILTIN=RDB.map(r=>({id:r[0],name:r[1],meals:r[2],min:r[3],tools:r[4]?r[4].split(","):[],d:r[5],a:r[6]?r[6].split(","):[],pr:r[7],k:r[8],p:r[9],c:r[10],ing:parseIng(r[11]),steps:r[12]?r[12].split("|"):[],lo:r[13]||null}));
+  const REP_RULES=[
+    [/surgelat/,"Surgelati"],
+    [/^pane|piadina|tortilla|base per pizza|fette biscottate/,"Pane e forno"],
+    [/latte di cocco|passata|pelati|tonno al naturale|ceci|fagioli|lenticchie|legumi|pasta|riso|quinoa|cous cous|orzo|avena|farina|pangrattato|olio|miele|marmellata|burro di arachidi|hummus|olive|mais|curry|spezie|gallette|semi|noci|mandorle|bevanda di soia|salsa di soia|pesto/,"Dispensa"],
+    [/pollo|tacchino|manzo|macinato|hamburger|bresaola|prosciutto|salmone|merluzzo|tonno fresco|orata|gamberi|pesce spada/,"Carne e pesce"],
+    [/yogurt|latte|ricotta|feta|mozzarella|grana|parmigiano|kefir|uova|albumi|formaggio/,"Latticini"],
+    [/mela|banana|frutti di bosco|fragol|limone|avocado|pomodor|insalata|rucola|zucchine|carote|cetrioli|peperoni|broccoli|spinaci|cipolla|aglio|patate|zucca|melanzane|fagiolini|basilico|rosmarino|salvia|prezzemolo|funghi|lattuga|verdur/,"Frutta e verdura"]
+  ];
+  const repOf=n=>{const s=norm(n);for(const [re,c] of REP_RULES) if(re.test(s)) return c;return "Altro";};
+
+  function normMenu(){
+    if(!M||typeof M!=="object"||Array.isArray(M)) M={};
+    const P=M.prof&&typeof M.prof==="object"?M.prof:{};
+    M.prof={
+      set:!!P.set,
+      diet:DIET_L[P.diet]?P.diet:"med",
+      all:Array.isArray(P.all)?P.all.filter(a=>ALL_L[a]):[],
+      no:String(P.no||"").slice(0,200),
+      tools:Array.isArray(P.tools)?P.tools.filter(t=>TOOL_L[t]):["fornelli","forno","microonde"],
+      tp:TIMES.includes(+P.tp)?+P.tp:20, tn:TIMES.includes(+P.tn)?+P.tn:40, tw:TIMES.includes(+P.tw)?+P.tw:60,
+      pers:Math.min(8,Math.max(1,parseInt(P.pers)||1)),
+      meals:Array.isArray(P.meals)&&P.meals.some(m=>MEAL_L[m])?P.meals.filter(m=>MEAL_L[m]):["p","n"],
+      week:P.week&&typeof P.week==="object"?P.week:{}
+    };
+    for(let i=0;i<7;i++){const v=M.prof.week[i];if(typeof v!=="string"||!(v===""||v==="t"||v.startsWith("d:")))M.prof.week[i]="";}
+    if(!M.plan||typeof M.plan!=="object"||Array.isArray(M.plan)) M.plan={};
+    Object.keys(M.plan).forEach(d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||typeof M.plan[d]!=="object"){delete M.plan[d];return;}
+      Object.keys(M.plan[d]).forEach(m=>{const s=M.plan[d][m];if(!MEAL_L[m]||!s||typeof s.r!=="string")delete M.plan[d][m];});});
+    M.custom=Array.isArray(M.custom)?M.custom.filter(r=>r&&r.id&&r.name&&Array.isArray(r.ing)).map(r=>({...r,custom:true,
+      tools:Array.isArray(r.tools)?r.tools:[],a:Array.isArray(r.a)?r.a:[],steps:Array.isArray(r.steps)?r.steps:[],k:+r.k||0,p:+r.p||0,c:+r.c||0,min:+r.min||30})):[];
+    M.saved=Array.isArray(M.saved)?M.saved.filter(s=>s&&s.name&&s.days&&typeof s.days==="object"):[];
+    M.pantry=Array.isArray(M.pantry)?[...new Set(M.pantry.map(x=>String(x).trim().slice(0,40)).filter(Boolean))]:["olio evo","aglio","curry","miele","salsa di soia","pangrattato","farina"];
+  }
+  normalize();
+  if(ri.raw||rh.raw) persist();   /* converte i dati esistenti al nuovo formato senza togliere nulla */
+
+  /* =================== LISTA =================== */
+  function fillCats(sel){sel.innerHTML=cfg.order.map(c=>`<option>${esc(c)}</option>`).join("");}
+  const parsePrice=v=>{v=String(v).trim().replace(",",".");if(v==="")return {ok:true,v:null};if(!/^\d{1,4}(\.\d{1,2})?$/.test(v))return {ok:false};const n=parseFloat(v);return (isFinite(n)&&n>=0&&n<=9999)?{ok:true,v:Math.round(n*100)/100}:{ok:false};};
+
+  let undoSnap=null, toastT=null;
+  function snapshot(msg){
+    undoSnap=JSON.stringify(items);
+    $("toastMsg").textContent=msg;$("toast").classList.add("show");
+    clearTimeout(toastT);toastT=setTimeout(()=>{$("toast").classList.remove("show");undoSnap=null;},6000);
+  }
+  $("undo").addEventListener("click",()=>{if(undoSnap){items=JSON.parse(undoSnap);undoSnap=null;save();}$("toast").classList.remove("show");});
+
+  function add(nome,qta,cat,prezzo){
+    nome=nome.trim().slice(0,80); if(!nome) return false;
+    const k=nome.toLowerCase();
+    if(items.some(i=>i.nome.toLowerCase()===k&&!i.preso)) return false;
+    const st=storico[k];
+    if(prezzo==null&&st&&typeof st.prezzo==="number") prezzo=st.prezzo;
+    items.push({id:uid(),nome,qta:String(qta||"").trim().slice(0,30),cat,preso:false,prezzo,note:"",mq:null});
+    storico[k]={nome,cat,n:((st||{}).n||0)+1,prezzo:prezzo??(st?st.prezzo:undefined)};
+    save(); return true;
+  }
+
+  function render(){
+    document.querySelectorAll(".tabs [data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===view));
+    $("vLista").hidden=view!=="lista"; $("vMenu").hidden=view!=="menu";
+    document.body.classList.toggle("menu",view==="menu");
+    const tot=items.length, presi=items.filter(i=>i.preso).length;
+    $("count").textContent=`${presi}/${tot} presi`;
+    if(view==="menu"){renderMenu();return;}
+    fillCats($("cat"));
+    if(!tot){$("lista").innerHTML='<div class="empty">La lista è vuota.<br>Aggiungi il primo prodotto! 🥕</div>';}
+    else{
+      $("lista").innerHTML=cfg.order.map(c=>{
+        const g=items.filter(i=>i.cat===c).sort((a,b)=>a.preso-b.preso);
+        if(!g.length) return "";
+        const sub=g.reduce((a,i)=>a+(i.prezzo||0),0);
+        return `<h2><span>${esc(c)}</span>${sub?`<span>${eur(sub)}</span>`:''}</h2><ul class="l">`+g.map(i=>`<li class="${i.preso?'done':''}" data-id="${i.id}">
+          <input type="checkbox" ${i.preso?'checked':''} aria-label="Preso ${esc(i.nome)}">
+          <button type="button" class="n" data-ed aria-label="Modifica ${esc(i.nome)}">${esc(i.nome)} ${i.qta?`<span class="q">· ${esc(i.qta)}</span>`:''}${i.note?`<span class="nt">${esc(i.note)}</span>`:''}</button>
+          ${i.prezzo!=null?`<span class="p">${eur(i.prezzo)}</span>`:''}
+          <button type="button" class="x" data-del aria-label="Elimina ${esc(i.nome)}">✕</button></li>`).join("")+`</ul>`;
+      }).join("");
+    }
+    const prev=items.reduce((a,i)=>a+(i.prezzo||0),0), carr=items.filter(i=>i.preso).reduce((a,i)=>a+(i.prezzo||0),0);
+    const noP=items.filter(i=>i.prezzo==null).length;
+    $("tot").innerHTML=tot?`<div><b>${eur(prev)}</b><span>Totale previsto${noP?` · ${noP} senza prezzo`:''}</span></div><div><b>${eur(carr)}</b><span>Nel carrello</span></div><div><b>${eur(prev-carr)}</b><span>Da prendere</span></div>`:"";
+    const freq=Object.values(storico).filter(s=>!items.some(i=>i.nome.toLowerCase()===s.nome.toLowerCase()&&!i.preso))
+      .sort((a,b)=>b.n-a.n).slice(0,12);
+    $("frequenti").innerHTML=freq.map(s=>`<button type="button" class="chip" data-n="${esc(s.nome)}" data-c="${esc(s.cat)}">+ ${esc(s.nome)}</button>`).join("");
+  }
+  document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;
+    view=b.dataset.tab;history.replaceState(null,"","#"+view);render();window.scrollTo(0,0);});
+
+  $("f").addEventListener("submit",e=>{e.preventDefault();
+    const p=parsePrice($("prezzo").value); if(!p.ok){alert("Prezzo non valido (0–9999 €).");return;}
+    add($("nome").value,$("qta").value,$("cat").value,p.v);
+    $("nome").value="";$("qta").value="";$("prezzo").value="";$("nome").focus();});
+  $("nome").addEventListener("input",()=>{const s=storico[$("nome").value.trim().toLowerCase()];
+    if(s){$("cat").value=s.cat;if(typeof s.prezzo==="number"&&!$("prezzo").value)$("prezzo").placeholder=String(s.prezzo).replace(".",",");}else $("prezzo").placeholder="€";});
+  $("frequenti").addEventListener("click",e=>{const b=e.target.closest(".chip"); if(b) add(b.dataset.n,"",b.dataset.c,null);});
+
+  let edId=null;
+  $("lista").addEventListener("click",e=>{
+    const li=e.target.closest("li"); if(!li) return;
+    const it=items.find(i=>String(i.id)===li.dataset.id); if(!it) return;
+    if(e.target.closest("[data-del]")){snapshot(`"${it.nome}" eliminato`);items=items.filter(i=>i!==it);save();}
+    else if(e.target.closest("[data-ed]")) openEd(it);
+    else if(e.target.type==="checkbox"){it.preso=e.target.checked;save();}
+  });
+  function openEd(it){
+    edId=it.id; fillCats($("edCat"));
+    $("edNome").value=it.nome;$("edQta").value=it.qta;$("edCat").value=it.cat;
+    $("edPrezzo").value=it.prezzo!=null?String(it.prezzo).replace(".",","):"";$("edNote").value=it.note||"";$("edErr").textContent="";
+    $("dEd").showModal();
+  }
+  $("fEd").addEventListener("submit",e=>{e.preventDefault();
+    const it=items.find(i=>i.id===edId); if(!it){$("dEd").close();return;}
+    const nome=$("edNome").value.trim().slice(0,80); if(!nome){$("edErr").textContent="Inserisci il nome del prodotto.";return;}
+    const p=parsePrice($("edPrezzo").value); if(!p.ok){$("edErr").textContent="Prezzo non valido (0–9999 €).";return;}
+    if(items.some(i=>i!==it&&!i.preso&&i.nome.toLowerCase()===nome.toLowerCase())){$("edErr").textContent="Questo prodotto è già nella lista.";return;}
+    const nq=$("edQta").value.trim().slice(0,30);
+    if(nq!==it.qta) it.mq=null;
+    Object.assign(it,{nome,qta:nq,cat:$("edCat").value,prezzo:p.v,note:$("edNote").value.trim().slice(0,200)});
+    const k=nome.toLowerCase(); storico[k]={...(storico[k]||{n:1}),nome,cat:it.cat,prezzo:p.v??(storico[k]||{}).prezzo};
+    $("dEd").close();save();});
+  $("edDel").addEventListener("click",()=>{const it=items.find(i=>i.id===edId);$("dEd").close();
+    if(it){snapshot(`"${it.nome}" eliminato`);items=items.filter(i=>i!==it);save();}});
+
+  $("pulisci").addEventListener("click",()=>{const n=items.filter(i=>i.preso).length;if(!n)return;
+    snapshot(`${n} prodott${n===1?'o rimosso':'i rimossi'}`);items=items.filter(i=>!i.preso);save();});
+  $("svuota").addEventListener("click",()=>{if(!items.length)return;snapshot("Lista svuotata");items=[];save();});
+  $("condividi").addEventListener("click",async()=>{
+    const testo="🛒 Lista della spesa\n"+cfg.order.map(c=>{const g=items.filter(i=>i.cat===c&&!i.preso);return g.length?`\n${c}:\n`+g.map(i=>`- ${i.nome}${i.qta?' ('+i.qta+')':''}${i.note?' – '+i.note:''}`).join("\n"):""}).join("");
+    if(navigator.share){try{await navigator.share({text:testo});}catch(_){}}
+    else if(navigator.clipboard){try{await navigator.clipboard.writeText(testo);alert("Lista copiata negli appunti");}catch(_){alert(testo);}}
+    else alert(testo);
+  });
+
+  /* =================== MENU: logica =================== */
+  const isoD=d=>{d=new Date(d);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10);};
+  const today=()=>isoD(new Date());
+  const addD=(s,n)=>{const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return isoD(d);};
+  const dowOf=s=>new Date(s+"T12:00:00").getDay();
+  const monday=s=>addD(s,-((dowOf(s)+6)%7));
+  const fmtDM=s=>{const [,m,g]=s.split("-");return `${+g}/${+m}`;};
+  const fmtI=n=>Math.round(n).toLocaleString("it-IT");
+  let wk=monday(today());
+
+  const allR=()=>BUILTIN.concat(M.custom);
+  const getR=id=>allR().find(r=>r.id===id)||null;
+
+  function readPal(){
+    try{
+      const S=JSON.parse(localStorage.getItem(KPAL)||"null");
+      if(!S||!Array.isArray(S.days)) return null;
+      const n=S.nutr||{}, goal=["def","man","mas"].includes(n.goal)?n.goal:"man";
+      const bmr=(n.bmr>=800&&n.bmr<=4000)?+n.bmr:null, act=[1.2,1.3,1.45].includes(+n.act)?+n.act:1.2;
+      const body=(Array.isArray(S.body)?S.body:[]).filter(b=>b&&typeof b.peso==="number").sort((a,b)=>String(a.d).localeCompare(String(b.d)));
+      const peso=body.length?body[body.length-1].peso:null;
+      const pg=(n.prot>=1.2&&n.prot<=2.5)?+n.prot:(goal==="def"?2.0:1.8), adj={def:.85,man:1,mas:1.08}[goal];
+      const days=S.days.filter(d=>d&&d.id).map(d=>({id:String(d.id),name:String(d.name||"Giorno"),
+        legs:(d.ex||[]).some(e=>LEGS.some(l=>norm(e&&e.mus).includes(l)))}));
+      const t=f=>bmr?{kcal:Math.round(bmr*f*adj/10)*10,P:peso?Math.round(peso*pg):null}:null;
+      return {goal,days,train:t(act+0.3),rest:t(act+0.1)};
+    }catch(_){return null;}
+  }
+  function dayType(date,pal){
+    const v=M.prof.week[dowOf(date)]||"";
+    if(!v) return {train:false};
+    if(v==="t") return {train:true,name:"Allenamento"};
+    const d=pal&&pal.days.find(x=>"d:"+x.id===v);
+    return d?{train:true,name:d.name,legs:d.legs}:{train:true,name:"Allenamento"};
+  }
+  const weekend=date=>[0,6].includes(dowOf(date));
+  function limit(meal,date){
+    if(meal==="c") return 15; if(meal==="s") return 10;
+    return weekend(date)?M.prof.tw:(meal==="p"?M.prof.tp:M.prof.tn);
+  }
+  const dislikes=()=>M.prof.no.split(",").map(norm).filter(x=>x.length>1);
+  function okR(r,meal,date,relax){
+    const P=M.prof, main=meal==="p"||meal==="n";
+    if(!r.meals.includes(meal)) return false;
+    if(P.diet==="veg"&&!["veg","vegan"].includes(r.d)) return false;
+    if(P.diet==="vegan"&&r.d!=="vegan") return false;
+    if(P.diet==="prot"&&r.p<(main?25:meal==="c"?15:0)) return false;
+    if(P.diet==="low"&&r.c>(main?30:meal==="c"?25:20)) return false;
+    if(r.a.some(a=>P.all.includes(a))) return false;
+    const dl=dislikes(); if(dl.length){const txt=norm(r.name+" "+r.ing.map(i=>i.n).join(" "));if(dl.some(w=>txt.includes(w)))return false;}
+    if(!r.tools.every(g=>g.split("|").some(t=>P.tools.includes(t)))) return false;
+    if(!relax&&r.min>limit(meal,date)) return false;
+    return true;
+  }
+  function weekCtx(start,skip){
+    const used=new Set(), prc={}, dayPr={};
+    for(let i=0;i<7;i++){const d=addD(start,i),pl=M.plan[d]||{};dayPr[d]=[];
+      Object.entries(pl).forEach(([m,s])=>{if(skip&&skip.d===d&&skip.m===m)return;const r=getR(s.r);if(!r)return;
+        used.add(r.id);if(m==="p"||m==="n"){prc[r.pr]=(prc[r.pr]||0)+1;dayPr[d].push(r.pr);}});}
+    return {used,prc,dayPr};
+  }
+  function score(r,meal,date,ctx,pal){
+    const main=meal==="p"||meal==="n", dt=dayType(date,pal);
+    let s=Math.random()*3;
+    if(ctx.used.has(r.id)) s-=20;
+    if(main){s-=2*(ctx.prc[r.pr]||0);if((ctx.dayPr[date]||[]).includes(r.pr))s-=3;
+      if(dt.train){if(r.c>=55)s+=2;if(dt.legs&&r.c>=65)s+=1.5;} else if(r.c<=40)s+=1.5;}
+    if(M.prof.diet==="prot"&&r.p>=30)s+=2;
+    const goal=pal?pal.goal:null;
+    if(goal==="def"&&r.k<=500)s+=1; if(goal==="mas"&&r.k>=550)s+=1;
+    if(r.custom)s+=0.5;
+    return s;
+  }
+  function candidates(meal,date,ctx,pal,exclude){
+    let c=allR().filter(r=>okR(r,meal,date,false)&&r.id!==exclude);
+    if(!c.length) c=allR().filter(r=>okR(r,meal,date,true)&&r.id!==exclude);
+    return c.map(r=>({r,s:score(r,meal,date,ctx,pal)})).sort((a,b)=>b.s-a.s);
+  }
+  function fillSlot(date,meal,pal,exclude){
+    const ctx=weekCtx(wk,{d:date,m:meal});
+    let chosen=null, lo=false;
+    if(meal==="p"){
+      const prevN=(M.plan[addD(date,-1)]||{}).n, pr=prevN&&getR(prevN.r), t=pr&&pr.lo&&getR(pr.lo);
+      if(t&&t.id!==exclude&&okR(t,"p",date,true)&&!ctx.used.has(t.id)){chosen=t;lo=true;}
+    }
+    if(!chosen){const c=candidates(meal,date,ctx,pal,exclude);chosen=c.length?c[0].r:null;}
+    if(!M.plan[date]) M.plan[date]={};
+    if(chosen) M.plan[date][meal]={r:chosen.id,l:false,lo};
+    else delete M.plan[date][meal];
+    return !!chosen;
+  }
+  function generate(){
+    const pal=readPal(); let miss=0;
+    for(let i=0;i<7;i++){const d=addD(wk,i);
+      MEALS.forEach(([m])=>{if(!M.prof.meals.includes(m))return;const s=(M.plan[d]||{})[m];if(s&&s.l&&getR(s.r))return;
+        if(M.plan[d]) delete M.plan[d][m];});}
+    for(let i=0;i<7;i++){const d=addD(wk,i);
+      MEALS.forEach(([m])=>{if(!M.prof.meals.includes(m))return;const s=(M.plan[d]||{})[m];if(s&&s.l)return;if(!fillSlot(d,m,pal))miss++;});}
+    save();
+    if(miss) alert(`Per ${miss} pasti non ho trovato ricette compatibili con il profilo (dieta, allergie, attrezzi). Rivedi il profilo o aggiungi una ricetta tua.`);
+  }
+  const slotOf=(d,m)=>(M.plan[d]||{})[m];
+  function dayTotals(d){
+    let k=0,p=0,n=0; Object.values(M.plan[d]||{}).forEach(s=>{const r=getR(s.r);if(r){k+=r.k;p+=r.p;n++;}}); return {k,p,n};
+  }
+
+  function renderMenu(){
+    const pal=readPal(), P=M.prof, t=today();
+    let h=`<div class="card"><div class="row"><button type="button" data-wk="-1" aria-label="Settimana precedente">‹</button>
+      <div class="sp wk">Settimana ${fmtDM(wk)} – ${fmtDM(addD(wk,6))}</div>
+      <button type="button" data-wk="1" aria-label="Settimana successiva">›</button></div>
+      <div class="row" style="margin-top:10px"><button type="button" class="pri sp" id="mGen">✨ Genera menu</button><button type="button" id="mProf">⚙️ Profilo</button></div>
+      <button type="button" id="mShop" style="width:100%;margin-top:8px">🛒 Aggiungi ingredienti alla spesa</button>
+      <div class="row" style="margin-top:8px"><button type="button" class="sp" id="mSave">💾 Salva menu</button><button type="button" class="sp" id="mLoad">📂 Menu salvati</button></div>
+      <div class="small" style="margin-top:8px">${DIET_L[P.diet]} · ${P.pers} ${P.pers===1?'persona':'persone'} · ${P.meals.map(m=>MEAL_L[m].toLowerCase()).join(", ")}${P.all.length?` · senza ${P.all.map(a=>ALL_L[a].toLowerCase()).join(", ")}`:''}</div>
+      ${!P.set?`<div class="info warn">Prima di generare il menu, imposta dieta, allergie e attrezzi in <b>⚙️ Profilo</b>.</div>`:''}
+      ${pal?(pal.train?`<div class="info">🏋️ Collegato all'app Palestra: obiettivo <b>${({def:"definizione",man:"mantenimento",mas:"massa"})[pal.goal]}</b>. ${Object.values(P.week).some(Boolean)?'':'Indica nel profilo i tuoi giorni di allenamento.'}</div>`:`<div class="info">🏋️ App Palestra trovata: imposta il BMR nella sezione Cibo della palestra per vedere gli obiettivi giornalieri.</div>`)
+        :`<div class="info warn">🏋️ App Palestra non trovata su questo sito: calorie e proteine giornaliere non sono disponibili. Vedi le istruzioni per spostarla qui.</div>`}
+    </div>`;
+    for(let i=0;i<7;i++){
+      const d=addD(wk,i), dt=dayType(d,pal), tg=pal&&(dt.train?pal.train:pal.rest), tot=dayTotals(d);
+      h+=`<div class="card day ${d===t?'today':''}"><div class="row"><h4 class="sp">${DOWL[dowOf(d)]} ${fmtDM(d)}${d===t?' · oggi':''}</h4>
+        ${dt.train?`<span class="badge tr">🏋️ ${esc(dt.name)}</span>${dt.legs?'<span class="badge leg">gambe</span>':''}`:'<span class="badge">riposo</span>'}</div>`;
+      if(tot.n||tg) h+=`<div class="tgt">${tot.n?`Nel menu, a persona: <b>${fmtI(tot.k)} kcal · ${tot.p} g proteine</b>`:''}${tg?`${tot.n?' · ':''}tuo obiettivo: ${fmtI(tg.kcal)} kcal${tg.P?` · ${tg.P} g proteine`:''}`:''}</div>`;
+      MEALS.forEach(([m,l])=>{
+        if(!P.meals.includes(m)) return;
+        const s=slotOf(d,m), r=s&&getR(s.r);
+        h+=`<div class="slot" data-d="${d}" data-m="${m}"><span class="ml">${l}</span>
+          ${r?`<button type="button" class="rn" data-open>${esc(r.name)}<small>⏱ ${r.min} min · ${r.k} kcal · ${r.p} g prot.${s.lo?' · ♻️ avanzi di ieri':''}${r.custom?' · ⭐ tua':''}</small></button>
+            <button type="button" class="ib ${s.l?'on':''}" data-lock aria-label="${s.l?'Sblocca':'Blocca'} ${esc(r.name)}" aria-pressed="${s.l}">${s.l?'🔒':'🔓'}</button>
+            <button type="button" class="ib" data-swap aria-label="Cambia ${esc(r.name)}">🔄</button>`
+          :`<button type="button" class="rn" data-pick><span class="small">— scegli un piatto —</span></button>
+            <button type="button" class="ib" data-swap aria-label="Proponi un piatto">✨</button>`}</div>`;
+      });
+      h+=`</div>`;
+    }
+    h+=`<p class="small" style="padding:0 4px">ℹ️ Calorie e proteine sono stime indicative per porzione. Con allergie gravi controlla sempre le etichette degli ingredienti.</p>`;
+    $("vMenu").innerHTML=h;
+  }
+
+  let cur=null;
+  $("vMenu").addEventListener("click",e=>{
+    const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.wk){wk=addD(wk,7*+b.dataset.wk);renderMenu();return;}
+    switch(b.id){
+      case "mGen":{const has=[...Array(7)].some((_,i)=>Object.values(M.plan[addD(wk,i)]||{}).some(s=>!s.l));
+        if(has&&!confirm("Rigenerare i piatti di questa settimana? Quelli bloccati 🔒 restano."))return;generate();return;}
+      case "mProf":openProf();return;
+      case "mShop":openShop();return;
+      case "mSave":{const has=[...Array(7)].some((_,i)=>Object.keys(M.plan[addD(wk,i)]||{}).length);if(!has){alert("Il menu di questa settimana è vuoto.");return;}
+        const n=prompt("Nome del menu:",`Menu ${fmtDM(wk)}`);if(!n||!n.trim())return;
+        const days={};for(let i=0;i<7;i++){const pl=M.plan[addD(wk,i)]||{};days[i]={};Object.entries(pl).forEach(([m,s])=>days[i][m]=s.r);}
+        M.saved.push({id:String(uid()),name:n.trim().slice(0,40),days});save();alert("Menu salvato.");return;}
+      case "mLoad":openModels();return;
+    }
+    const sl=b.closest(".slot");if(!sl)return;
+    const d=sl.dataset.d,m=sl.dataset.m;cur={d,m};
+    if(b.hasAttribute("data-open")) openRd();
+    else if(b.hasAttribute("data-pick")) openPick();
+    else if(b.hasAttribute("data-lock")){const s=slotOf(d,m);if(s){s.l=!s.l;save();}}
+    else if(b.hasAttribute("data-swap")) swap();
+  });
+  function swap(){
+    const s=slotOf(cur.d,cur.m), pal=readPal();
+    if(s&&s.l){alert("Questo piatto è bloccato: sbloccalo per cambiarlo.");return;}
+    if(!fillSlot(cur.d,cur.m,pal,s?s.r:null)) alert("Nessuna alternativa compatibile con il profilo.");
+    save();
+  }
+  function openRd(){
+    const s=slotOf(cur.d,cur.m), r=s&&getR(s.r);if(!r)return;
+    const P=M.prof, pers=P.pers;
+    $("rdT").textContent=r.name;
+    const tl=r.tools.map(g=>g.split("|").filter(t=>P.tools.includes(t)).map(t=>TOOL_L[t]||t)[0]||g.split("|").map(t=>TOOL_L[t]||t).join(" o ")).join(", ");
+    $("rdB").innerHTML=`<div class="small">${MEAL_L[cur.m]} · ${DOWL[dowOf(cur.d)]} ${fmtDM(cur.d)}${s.lo?' · ♻️ usa gli avanzi della cena di ieri':''}</div>
+      <p style="margin:8px 0">⏱ ${r.min} min${tl?` · 🍳 ${esc(tl)}`:''}<br>Per porzione: <b>${r.k} kcal · ${r.p} g proteine · ${r.c} g carboidrati</b></p>
+      ${r.a.length?`<div class="small">Contiene: ${r.a.map(a=>ALL_L[a]||a).join(", ")}</div>`:''}
+      <b>Ingredienti${pers>1?` per ${pers} persone`:''}</b><ul>${r.ing.map(i=>`<li>${esc(i.n)}${i.q?` — ${fmtQ(i.q*pers,i.u)}`:''}</li>`).join("")}</ul>
+      ${r.steps.length?`<b>Preparazione</b><ol>${r.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:''}`;
+    $("rdLock").textContent=s.l?"🔓 Sblocca":"🔒 Blocca";
+    $("dRd").showModal();
+  }
+  $("rdSwap").addEventListener("click",()=>{$("dRd").close();swap();});
+  $("rdLock").addEventListener("click",()=>{const s=slotOf(cur.d,cur.m);if(s){s.l=!s.l;save();}$("dRd").close();});
+  $("rdDel").addEventListener("click",()=>{if(M.plan[cur.d])delete M.plan[cur.d][cur.m];$("dRd").close();save();});
+  function openPick(){
+    const pal=readPal(), ctx=weekCtx(wk,cur), c=candidates(cur.m,cur.d,ctx,pal,null).slice(0,15);
+    $("pkT").textContent=`${MEAL_L[cur.m]} · ${DOWL[dowOf(cur.d)]} ${fmtDM(cur.d)}`;
+    $("pkB").innerHTML=c.length?c.map(x=>`<button type="button" class="rn" data-r="${esc(x.r.id)}" style="display:block;width:100%;text-align:left;margin-bottom:6px">${esc(x.r.name)}<br><span class="small">⏱ ${x.r.min} min · ${x.r.k} kcal · ${x.r.p} g prot.${ctx.used.has(x.r.id)?' · già in settimana':''}</span></button>`).join("")
+      :`<p class="small">Nessuna ricetta compatibile con il profilo per questo pasto.</p>`;
+    $("dPick").showModal();
+  }
+  $("pkB").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;
+    if(!M.plan[cur.d])M.plan[cur.d]={};M.plan[cur.d][cur.m]={r:b.dataset.r,l:false,lo:false};$("dPick").close();save();});
+
+  function fmtQ(q,u){
+    if(u==="g") return q>=1000?`${String(Math.round(q/100)/10).replace(".",",")} kg`:`${Math.round(q)} g`;
+    if(u==="ml") return q>=1000?`${String(Math.round(q/100)/10).replace(".",",")} l`:`${Math.round(q)} ml`;
+    if(u==="pz") return `${Math.ceil(q-1e-9)}`;
+    return q?String(q):"";
+  }
+  let shopRows=[];
+  function openShop(){
+    const t=today(), end=addD(wk,6), from=wk<=t&&t<=end?t:wk, pers=M.prof.pers, agg={};
+    let nd=0;
+    for(let d=from;d<=end;d=addD(d,1)){const pl=M.plan[d]||{};
+      Object.values(pl).forEach(s=>{const r=getR(s.r);if(!r)return;nd++;
+        r.ing.forEach(i=>{const k=norm(i.n)+"|"+i.u;if(!agg[k])agg[k]={n:i.n,u:i.u,q:0};agg[k].q+=i.q*pers;});});}
+    const pan=M.pantry.map(norm);
+    shopRows=Object.values(agg).map(x=>({...x,cat:repOf(x.n),pan:pan.includes(norm(x.n))}))
+      .sort((a,b)=>cfg.order.indexOf(a.cat)-cfg.order.indexOf(b.cat)||a.n.localeCompare(b.n));
+    if(!shopRows.length){alert("Nessun piatto nel menu dal "+fmtDM(from)+" al "+fmtDM(end)+".");return;}
+    $("shInfo").textContent=`${nd} piatti dal ${fmtDM(from)} al ${fmtDM(end)} per ${pers} ${pers===1?'persona':'persone'}. Togli la spunta a quello che hai già; 📌 = sempre in casa.`;
+    drawShop();$("dShop").showModal();
+  }
+  function drawShop(){
+    let lastC="";
+    $("shB").innerHTML=shopRows.map((x,i)=>{const hd=x.cat!==lastC?`<div class="small" style="margin-top:10px;font-weight:700;text-transform:uppercase">${esc(x.cat)}</div>`:"";lastC=x.cat;
+      return hd+`<div class="shr"><input type="checkbox" id="sh${i}" data-i="${i}" ${x.pan?'':'checked'}><label for="sh${i}">${esc(x.n)} <span class="q">${fmtQ(x.q,x.u)}</span></label>
+      <button type="button" data-pin="${i}" class="${x.pan?'on':''}" aria-pressed="${x.pan}" aria-label="${esc(x.n)} sempre in casa">📌</button></div>`;}).join("");
+  }
+  $("shB").addEventListener("click",e=>{const b=e.target.closest("[data-pin]");if(!b)return;const x=shopRows[+b.dataset.pin];
+    x.pan=!x.pan;const k=norm(x.n);
+    if(x.pan){if(!M.pantry.map(norm).includes(k))M.pantry.push(x.n);}else M.pantry=M.pantry.filter(p=>norm(p)!==k);
+    localStorage.setItem(KM,JSON.stringify(M));drawShop();});
+  $("fShop").addEventListener("submit",e=>{e.preventDefault();
+    const sel=[...$("shB").querySelectorAll("input[data-i]:checked")].map(c=>shopRows[+c.dataset.i]);
+    if(!sel.length){$("dShop").close();return;}
+    snapshot(`${sel.length} ingredienti aggiunti alla lista`);
+    sel.forEach(x=>{
+      const ex=items.find(i=>!i.preso&&norm(i.nome)===norm(x.n));
+      if(ex){
+        if(ex.mq&&ex.mq.u===x.u){ex.mq.q+=x.q;ex.qta=fmtQ(ex.mq.q,x.u);}
+        else if(!ex.qta){ex.mq={q:x.q,u:x.u};ex.qta=fmtQ(x.q,x.u);}
+        else ex.qta=(ex.qta+" + "+fmtQ(x.q,x.u)).slice(0,30);
+      }else items.push({id:uid(),nome:x.n.slice(0,80),qta:fmtQ(x.q,x.u),cat:x.cat,preso:false,prezzo:null,note:"🍽️ dal menu",mq:{q:x.q,u:x.u}});
+    });
+    $("dShop").close();view="lista";history.replaceState(null,"","#lista");save();window.scrollTo(0,0);
+  });
+
+  function openModels(){
+    $("moB").innerHTML=M.saved.length?M.saved.map(s=>`<div class="shr"><span class="sp">${esc(s.name)}</span><button type="button" data-mo="${esc(s.id)}">Applica a questa settimana</button><button type="button" class="dang" data-model="${esc(s.id)}" aria-label="Elimina ${esc(s.name)}">✕</button></div>`).join("")
+      :`<p class="small">Nessun menu salvato. Usa “💾 Salva menu” per riusare una settimana che ti è piaciuta.</p>`;
+    $("dMo").showModal();
+  }
+  $("moB").addEventListener("click",e=>{
+    const a=e.target.closest("[data-mo]"),d=e.target.closest("[data-model]");
+    if(d){if(confirm("Eliminare questo menu salvato?")){M.saved=M.saved.filter(s=>s.id!==d.dataset.model);save();openModels();}return;}
+    if(!a)return;const s=M.saved.find(x=>x.id===a.dataset.mo);if(!s)return;
+    if(!confirm(`Applicare "${s.name}" alla settimana ${fmtDM(wk)}–${fmtDM(addD(wk,6))}? I piatti attuali verranno sostituiti.`))return;
+    let skip=0;
+    for(let i=0;i<7;i++){const d=addD(wk,i);M.plan[d]={};Object.entries(s.days[i]||{}).forEach(([m,r])=>{if(MEAL_L[m]&&getR(r))M.plan[d][m]={r,l:false,lo:false};else skip++;});}
+    $("dMo").close();save();if(skip)alert(`${skip} piatti non sono più disponibili e sono stati saltati.`);
+  });
+
+  const chk=(cont,list,sel,name)=>{$(cont).innerHTML=list.map(([v,l])=>`<label><input type="checkbox" name="${name}" value="${v}" ${sel.includes(v)?'checked':''}>${esc(l)}</label>`).join("");};
+  const vals=name=>[...document.querySelectorAll(`input[name=${name}]:checked`)].map(x=>x.value);
+  let panTmp=[];
+  function openProf(){
+    const P=M.prof, pal=readPal();
+    $("pDiet").value=P.diet;chk("pAll",ALLERG,P.all,"pall");$("pNo").value=P.no;chk("pTools",TOOLS,P.tools,"ptool");
+    ["pTp","pTn","pTw"].forEach(id=>$(id).innerHTML=TIMES.map(t=>`<option value="${t}">${t} minuti</option>`).join(""));
+    $("pTp").value=P.tp;$("pTn").value=P.tn;$("pTw").value=P.tw;$("pPers").value=P.pers;
+    chk("pMeals",MEALS,P.meals,"pmeal");
+    $("pWkHint").textContent=pal?"Abbina a ogni giorno la giornata della tua scheda in palestra: nei giorni di allenamento (soprattutto gambe) l'app propone più carboidrati.":"Nei giorni di allenamento l'app propone piatti con più carboidrati.";
+    const opts=`<option value="">Riposo</option><option value="t">Allenamento</option>`+(pal?pal.days.map(d=>`<option value="d:${esc(d.id)}">🏋️ ${esc(d.name)}${d.legs?' (gambe)':''}</option>`).join(""):"");
+    $("pWeek").innerHTML=[1,2,3,4,5,6,0].map(i=>`<div class="row" style="margin-bottom:6px"><label for="pw${i}" style="margin:0;width:90px;color:var(--txt)">${DOWL[i]}</label><select id="pw${i}" class="sp">${opts}</select></div>`).join("");
+    [0,1,2,3,4,5,6].forEach(i=>{const s=$("pw"+i);s.value=P.week[i]||"";if(s.value!==(P.week[i]||""))s.value="t";});
+    panTmp=[...M.pantry];drawPantry();drawCustom();$("pErr").textContent="";
+    $("dPr").showModal();
+  }
+  function drawPantry(){$("pPantry").innerHTML=panTmp.map((p,i)=>`<span>${esc(p)}<button type="button" data-pan="${i}" aria-label="Togli ${esc(p)}">✕</button></span>`).join("")||'<span class="small">Nessuno</span>';}
+  $("pPantry").addEventListener("click",e=>{const b=e.target.closest("[data-pan]");if(b){panTmp.splice(+b.dataset.pan,1);drawPantry();}});
+  $("pPanAdd").addEventListener("click",()=>{const v=$("pPanNew").value.trim().slice(0,40);if(v&&!panTmp.map(norm).includes(norm(v)))panTmp.push(v);$("pPanNew").value="";drawPantry();});
+  function drawCustom(){$("pCustom").innerHTML=M.custom.length?M.custom.map(r=>`<div class="shr"><span class="sp">⭐ ${esc(r.name)} <span class="small">${r.meals.split("").map(m=>MEAL_L[m]).join(", ")}</span></span><button type="button" class="dang" data-delrc="${esc(r.id)}" aria-label="Elimina ${esc(r.name)}">✕</button></div>`).join(""):'<p class="small" style="margin:4px 0">Nessuna ricetta personale.</p>';}
+  $("pCustom").addEventListener("click",e=>{const b=e.target.closest("[data-delrc]");if(!b)return;if(!confirm("Eliminare questa ricetta? Verrà tolta anche dai menu."))return;
+    const id=b.dataset.delrc;M.custom=M.custom.filter(r=>r.id!==id);Object.values(M.plan).forEach(pl=>Object.keys(pl).forEach(m=>{if(pl[m].r===id)delete pl[m];}));
+    localStorage.setItem(KM,JSON.stringify(M));drawCustom();});
+  $("fPr").addEventListener("submit",e=>{e.preventDefault();
+    const pers=parseInt($("pPers").value,10), meals=vals("pmeal"), tools=vals("ptool");
+    if(!(pers>=1&&pers<=8)){$("pErr").textContent="Persone: da 1 a 8.";return;}
+    if(!meals.length){$("pErr").textContent="Scegli almeno un pasto da pianificare.";return;}
+    const week={};[0,1,2,3,4,5,6].forEach(i=>week[i]=$("pw"+i).value);
+    Object.assign(M.prof,{set:true,diet:$("pDiet").value,all:vals("pall"),no:$("pNo").value.trim().slice(0,200),tools,
+      tp:+$("pTp").value,tn:+$("pTn").value,tw:+$("pTw").value,pers,meals:MEALS.map(x=>x[0]).filter(m=>meals.includes(m)),week});
+    M.pantry=panTmp;$("dPr").close();save();
+    if(!tools.length) alert("Non hai selezionato nessun attrezzo: verranno proposti solo piatti senza cottura.");
+  });
+
+  $("pAddRc").addEventListener("click",()=>{
+    $("fRc").reset();chk("rcM",MEALS,["p","n"],"rcm");chk("rcT",TOOLS,["fornelli"],"rct");chk("rcA",ALLERG,[],"rca");
+    $("rcPr").innerHTML=PROT.map(([v,l])=>`<option value="${v}">${l}</option>`).join("");$("rcErr").textContent="";$("dRc").showModal();});
+  function parseLines(t){
+    const out=[];for(const raw of t.split("\n")){const s=raw.trim();if(!s)continue;
+      const m=s.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l|pz)?\.?\s+(.+)$/i);
+      if(!m){out.push({n:s.slice(0,60),q:0,u:""});continue;}
+      let q=parseFloat(m[1].replace(",",".")),u=(m[2]||"pz").toLowerCase();
+      if(u==="kg"){q*=1000;u="g";} if(u==="l"){q*=1000;u="ml";}
+      if(!(q>0&&q<=10000))return null;
+      out.push({n:m[3].trim().slice(0,60),q,u});}
+    return out;
+  }
+  $("fRc").addEventListener("submit",e=>{e.preventDefault();
+    const n=$("rcN").value.trim(), meals=vals("rcm"), min=parseInt($("rcMin").value,10);
+    const num=(id,mx)=>{const v=$(id).value.trim();if(v==="")return 0;const x=parseInt(v,10);return (x>=0&&x<=mx)?x:NaN;};
+    const k=num("rcK",3000),p=num("rcP",300),c=num("rcC",500), ing=parseLines($("rcI").value);
+    if(!n){$("rcErr").textContent="Inserisci il nome.";return;}
+    if(!meals.length){$("rcErr").textContent="Scegli almeno un pasto.";return;}
+    if(!(min>=1&&min<=240)){$("rcErr").textContent="Minuti: da 1 a 240.";return;}
+    if([k,p,c].some(isNaN)){$("rcErr").textContent="Controlla kcal, proteine e carboidrati.";return;}
+    if(!ing||!ing.length){$("rcErr").textContent="Inserisci almeno un ingrediente (es. “150 g petto di pollo”).";return;}
+    M.custom.push({id:"u"+Date.now().toString(36),name:n.slice(0,60),meals:MEALS.map(x=>x[0]).filter(m=>meals.includes(m)).join(""),min,
+      tools:vals("rct"),d:$("rcD").value,a:vals("rca"),pr:$("rcPr").value,k,p,c,ing,steps:$("rcS").value.split("\n").map(s=>s.trim()).filter(Boolean),lo:null,custom:true});
+    localStorage.setItem(KM,JSON.stringify(M));$("dRc").close();drawCustom();
+  });
+
+  function renderOrd(){
+    $("ordList").innerHTML=cfg.order.map((c,i)=>`<div class="ord"><span>${i+1}. ${esc(c)}</span>
+      <button type="button" data-o="${i}" data-d="-1" ${i===0?'disabled':''} aria-label="Sposta su ${esc(c)}">↑</button>
+      <button type="button" data-o="${i}" data-d="1" ${i===cfg.order.length-1?'disabled':''} aria-label="Sposta giù ${esc(c)}">↓</button></div>`).join("");
+    const pre=localStorage.getItem(KPRE);
+    $("preBox").innerHTML=pre?`<p class="small" style="margin:10px 0 6px">🛟 Copia di sicurezza salvata automaticamente prima dell'aggiornamento.</p><button type="button" id="expPre" style="width:100%">⬇ Scarica copia di sicurezza</button>`:"";
+  }
+  $("openSet").addEventListener("click",()=>{renderOrd();$("impErr").textContent="";$("dSet").showModal();});
+  $("ordList").addEventListener("click",e=>{const b=e.target.closest("[data-o]");if(!b)return;
+    const i=+b.dataset.o,j=i+(+b.dataset.d);if(j<0||j>=cfg.order.length)return;
+    [cfg.order[i],cfg.order[j]]=[cfg.order[j],cfg.order[i]];save();renderOrd();});
+  $("ordReset").addEventListener("click",()=>{cfg.order=[...CAT];save();renderOrd();});
+  function download(obj,name){const b=new Blob([JSON.stringify(obj,null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+  $("exp").addEventListener("click",()=>download({app:"lista-spesa",ver:3,items,storico,cfg,menu:M},`spesa-backup-${today()}.json`));
+  $("preBox").addEventListener("click",e=>{if(e.target.id==="expPre"){const raw=localStorage.getItem(KPRE);if(raw)download(JSON.parse(raw),`spesa-copia-sicurezza.json`);}});
+  $("imp").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+    r.onload=()=>{try{const d=JSON.parse(r.result);
+        if(!d||!Array.isArray(d.items))throw 0;
+        if(!confirm("Sostituire i dati attuali con il backup?"))return;
+        items=d.items;storico=d.storico&&typeof d.storico==="object"?d.storico:{};cfg=d.cfg&&typeof d.cfg==="object"?d.cfg:{};
+        if(d.menu&&typeof d.menu==="object") M=d.menu;
+        normalize();save();renderOrd();$("impErr").textContent="✅ Backup ripristinato.";}
+      catch(_){$("impErr").textContent="File non valido.";}
+      finally{e.target.value="";}};
+    r.readAsText(f);});
+  document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>b.closest("dialog").close()));
+
+  /* =================== PROMEMORIA =================== */
+  const KPM="stayfit_promemoria_v1";
+  const GG=["domenica","lunedi","martedi","mercoledi","giovedi","venerdi","sabato"];
+  const DAYS_UI=[1,2,3,4,5,6,0];
+  const RR=["SU","MO","TU","WE","TH","FR","SA"];
+  const isTime=t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+  const APP_URL=()=>location.href.split("#")[0].replace(/index\.html$/,"")+"palestra.html";
+  /* giorni di allenamento: dai nomi delle giornate in Palestra o dall'abbinamento nel Profilo menu */
+  function detectDays(){
+    const out=new Set();
+    try{const S=JSON.parse(localStorage.getItem(KPAL)||"null");
+      if(S&&Array.isArray(S.days)) for(let i=0;i<7;i++){const re=new RegExp("(^|[^a-z])("+GG[i]+"|"+GG[i].slice(0,3)+")([^a-z]|$)");
+        if(S.days.some(d=>re.test(norm(d&&d.name))))out.add(i);}}catch(_){}
+    for(let i=0;i<7;i++) if(M.prof.week[i]) out.add(i);
+    return out.size?[...out]:[1,2,3,4];
+  }
+  const PM_DEF=[
+    {k:"allen", t:"🏋️ Allenamento", kind:"days", on:true, time:"18:00", dur:60, alarm:30, desc:"Apri Stay Fit: l'allenamento del giorno si apre da solo. Avviso 30 minuti prima."},
+    {k:"pre",   t:"🍌 Spuntino pre-allenamento", kind:"rel", on:false, dur:15, alarm:0, desc:"Un'ora prima dell'allenamento, negli stessi giorni: es. banana e yogurt greco."},
+    {k:"pesa",  t:"⚖️ Pesata settimanale", kind:"day", on:true, day:1, time:"07:30", dur:10, alarm:0, desc:"Al mattino, a digiuno: inserisci i valori in Palestra → Corpo (anche da screenshot)."},
+    {k:"menu",  t:"🍽️ Menu della settimana", kind:"day", on:true, day:0, time:"18:00", dur:15, alarm:0, desc:"Genera il menu della settimana e aggiungi gli ingredienti alla spesa."},
+    {k:"acqua", t:"💧 Bevi acqua", kind:"times", on:false, times:["10:30","13:30","16:30"], dur:5, alarm:0, desc:"Un bicchiere d'acqua: punta a circa 35 ml per kg di peso al giorno."},
+    {k:"backup",t:"💾 Backup mensile", kind:"month", on:true, mday:1, time:"20:00", dur:10, alarm:0, desc:"Palestra → Backup → Esporta, e Spesa → ⚙️ → Esporta backup."}
+  ];
+  let PM=(()=>{try{return JSON.parse(localStorage.getItem(KPM)||"null")}catch(_){return null}})();
+  function normPm(){
+    if(!PM||typeof PM!=="object") PM={};
+    PM_DEF.forEach(d=>{
+      const x=PM[d.k]&&typeof PM[d.k]==="object"?PM[d.k]:{};
+      const o={on:typeof x.on==="boolean"?x.on:d.on};
+      if(d.kind==="days"){o.time=isTime(x.time)?x.time:d.time;o.days=Array.isArray(x.days)?x.days.map(Number).filter(n=>n>=0&&n<=6):detectDays();}
+      if(d.kind==="day"){o.time=isTime(x.time)?x.time:d.time;o.day=(+x.day>=0&&+x.day<=6&&x.day!==""&&x.day!=null)?+x.day:d.day;}
+      if(d.kind==="times"){const t=Array.isArray(x.times)?x.times:d.times;o.times=d.times.map((v,i)=>isTime(t[i])?t[i]:(t[i]===""?"":v));}
+      if(d.kind==="month"){o.time=isTime(x.time)?x.time:d.time;o.mday=(+x.mday>=1&&+x.mday<=28)?+x.mday:d.mday;}
+      PM[d.k]=o;
+    });
+  }
+  normPm();
+  const savePm=()=>{try{localStorage.setItem(KPM,JSON.stringify(PM));}catch(_){}};
+  const toMin=t=>{const [h,m]=t.split(":").map(Number);return h*60+m;};
+  const fromMin=n=>{n=Math.max(0,Math.min(1439,n));return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");};
+  const ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
+  /* prima data utile (da oggi) in cui cade l'evento */
+  function firstDate(pred){const d=new Date();d.setHours(12,0,0,0);for(let i=0;i<62;i++){if(pred(d))return new Date(d);d.setDate(d.getDate()+1);}return d;}
+  function events(k){
+    const d=PM_DEF.find(x=>x.k===k), c=PM[k], out=[];
+    const mk=(time,rrule,pred,title,dur,alarm)=>{const day=firstDate(pred);
+      out.push({uid:`stayfit-${k}-${out.length}@stayfit`,title:title||d.t,time,date:ymd(day),dur:dur??d.dur,rrule,alarm:alarm??d.alarm,desc:d.desc});};
+    if(d.kind==="days"){if(!c.days.length)return out;
+      mk(c.time,"FREQ=WEEKLY;BYDAY="+c.days.slice().sort().map(i=>RR[i]).join(","),x=>c.days.includes(x.getDay()));}
+    if(d.kind==="rel"){const a=PM.allen;if(!a.days.length)return out;
+      mk(fromMin(toMin(a.time)-60),"FREQ=WEEKLY;BYDAY="+a.days.slice().sort().map(i=>RR[i]).join(","),x=>a.days.includes(x.getDay()));}
+    if(d.kind==="day") mk(c.time,"FREQ=WEEKLY;BYDAY="+RR[c.day],x=>x.getDay()===c.day);
+    if(d.kind==="times") c.times.filter(isTime).forEach(t=>mk(t,"FREQ=DAILY",()=>true,d.t+" · "+t));
+    if(d.kind==="month") mk(c.time,"FREQ=MONTHLY;BYMONTHDAY="+c.mday,x=>x.getDate()===c.mday);
+    return out;
+  }
+  const endOf=(ev)=>{const e=toMin(ev.time)+ev.dur;return e<1440?{date:ev.date,time:fromMin(e)}:{date:ev.date,time:"23:59"};};
+  const stamp=(date,time)=>date+"T"+time.replace(":","")+"00";
+  function gcalUrl(ev){
+    const e=endOf(ev);
+    return "https://calendar.google.com/calendar/render?action=TEMPLATE"
+      +"&text="+encodeURIComponent(ev.title+" · Stay Fit")
+      +"&dates="+stamp(ev.date,ev.time)+"/"+stamp(e.date,e.time)
+      +"&ctz=Europe/Rome&recur="+encodeURIComponent("RRULE:"+ev.rrule)
+      +"&details="+encodeURIComponent(ev.desc+"\n"+APP_URL());
+  }
+  const icsEsc=t=>String(t).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
+  /* righe max 75 byte (RFC 5545), senza spezzare lettere accentate o emoji */
+  const TE=new TextEncoder();
+  const fold=l=>{const out=[];let cur="",n=0;for(const ch of l){const b=TE.encode(ch).length;if(n+b>73){out.push(cur);cur=" ";n=1;}cur+=ch;n+=b;}out.push(cur);return out.join("\r\n");};
+  function buildIcs(){
+    const now=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+    const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Stay Fit//Promemoria//IT","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:Stay Fit","X-WR-TIMEZONE:Europe/Rome"];
+    let n=0;
+    PM_DEF.forEach(d=>{if(!PM[d.k].on)return;events(d.k).forEach(ev=>{n++;const e=endOf(ev);
+      L.push("BEGIN:VEVENT","UID:"+ev.uid,"DTSTAMP:"+now,"DTSTART:"+stamp(ev.date,ev.time),"DTEND:"+stamp(e.date,e.time),
+        "RRULE:"+ev.rrule,"SUMMARY:"+icsEsc(ev.title+" · Stay Fit"),"DESCRIPTION:"+icsEsc(ev.desc+"\n"+APP_URL()),"URL:"+APP_URL(),
+        "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+icsEsc(ev.title),"TRIGGER:"+(ev.alarm?"-PT"+ev.alarm+"M":"PT0M"),"END:VALARM","END:VEVENT");});});
+    L.push("END:VCALENDAR");
+    return {n,text:L.map(fold).join("\r\n")+"\r\n"};
+  }
+  const dayOpts=sel=>DAYS_UI.map(i=>`<option value="${i}" ${i===sel?"selected":""}>${DOWL[i]}</option>`).join("");
+  function renderPm(){
+    $("pmList").innerHTML=PM_DEF.map(d=>{const c=PM[d.k];let ctl="";
+      if(d.kind==="days") ctl=`<div class="checks" role="group" aria-label="Giorni">${DAYS_UI.map(i=>`<label><input type="checkbox" data-pmday="${i}" ${c.days.includes(i)?"checked":""}>${DOW[i]}</label>`).join("")}</div>
+        <label class="small" style="margin:0">alle <input type="time" data-pmf="time" value="${c.time}" aria-label="Ora allenamento"></label>`;
+      if(d.kind==="rel") ctl=`<span class="small">Alle <b>${fromMin(toMin(PM.allen.time)-60)}</b>, nei giorni di allenamento${PM.allen.days.length?"":" (nessun giorno scelto)"}.</span>`;
+      if(d.kind==="day") ctl=`<select data-pmf="day" aria-label="Giorno">${dayOpts(c.day)}</select><label class="small" style="margin:0">alle <input type="time" data-pmf="time" value="${c.time}" aria-label="Ora"></label>`;
+      if(d.kind==="times") ctl=c.times.map((t,i)=>`<input type="time" data-pmt="${i}" value="${t}" aria-label="Orario ${i+1}">`).join("")+`<span class="small">(lascia vuoto per toglierne uno)</span>`;
+      if(d.kind==="month") ctl=`<label class="small" style="margin:0">il giorno <select data-pmf="mday" aria-label="Giorno del mese">${Array.from({length:28},(_,i)=>`<option ${i+1===c.mday?"selected":""}>${i+1}</option>`).join("")}</select> del mese alle <input type="time" data-pmf="time" value="${c.time}" aria-label="Ora"></label>`;
+      const evs=c.on?events(d.k):[];
+      return `<div class="pmr ${c.on?"":"off"}" data-pmk="${d.k}"><label class="chkl"><input type="checkbox" data-pmon ${c.on?"checked":""}> <b>${d.t}</b></label>
+        <div class="small" style="margin-top:2px">${esc(d.desc)}</div><div class="ctl">${ctl}</div>
+        <div class="gc">${evs.map(ev=>`<a href="${gcalUrl(ev)}" target="_blank" rel="noopener">📅 Google Calendar${evs.length>1?" · "+ev.time:""}</a>`).join("")}</div></div>`;}).join("");
+    renderNot();
+  }
+  $("pmList").addEventListener("change",e=>{
+    const row=e.target.closest("[data-pmk]");if(!row)return;const k=row.dataset.pmk,c=PM[k];$("pmErr").textContent="";
+    if(e.target.hasAttribute("data-pmon")) c.on=e.target.checked;
+    else if(e.target.dataset.pmday!=null){const i=+e.target.dataset.pmday;c.days=e.target.checked?[...new Set([...c.days,i])]:c.days.filter(x=>x!==i);
+      if(!c.days.length)$("pmErr").textContent="Scegli almeno un giorno di allenamento.";}
+    else if(e.target.dataset.pmf){const f=e.target.dataset.pmf,v=e.target.value;
+      if(f==="time"){if(!isTime(v)){$("pmErr").textContent="Orario non valido.";e.target.value=c.time;return;}c.time=v;}
+      else c[f]=+v;}
+    else if(e.target.dataset.pmt!=null){const v=e.target.value;if(v&&!isTime(v)){$("pmErr").textContent="Orario non valido.";return;}c.times[+e.target.dataset.pmt]=v;
+      if(!c.times.some(isTime))$("pmErr").textContent="Inserisci almeno un orario.";}
+    savePm();renderPm();
+  });
+  $("pmIcs").addEventListener("click",()=>{
+    const {n,text}=buildIcs();
+    if(!n){$("pmErr").textContent="Attiva almeno un promemoria.";return;}
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/calendar;charset=utf-8"}));
+    a.download="stay-fit-promemoria.ics";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    $("pmErr").textContent="";
+  });
+  /* notifiche */
+  function renderNot(){
+    const st=$("pmNotSt"),on=$("pmNotOn"),te=$("pmNotTest");
+    if(!("Notification" in window)){st.textContent="Questo browser non supporta le notifiche. I promemoria del calendario funzionano comunque.";on.hidden=te.hidden=true;return;}
+    const p=Notification.permission;
+    on.hidden=p!=="default";te.hidden=p!=="granted";
+    st.innerHTML=p==="granted"?"✅ Attive: a fine recupero il telefono ti avvisa anche se stai usando un'altra app (Stay Fit deve restare aperta in secondo piano)."
+      :p==="denied"?"⛔ Bloccate. Per riattivarle: tieni premuta l'icona di Stay Fit → <b>Info app</b> → <b>Notifiche</b>, oppure in Chrome tocca il lucchetto accanto all'indirizzo → <b>Notifiche</b>."
+      :"Attivale per ricevere l'avviso di fine recupero anche quando passi a un'altra app.";
+  }
+  function showNotif(title,body){
+    const opt={body,icon:"icon-192.png",badge:"icon-192.png",vibrate:[300,150,300],tag:"stayfit-prova",data:{url:"palestra.html"}};
+    const fb=()=>{try{new Notification(title,opt);}catch(_){}};
+    if("serviceWorker" in navigator) navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification(title,opt):fb()).catch(fb); else fb();
+  }
+  $("pmNotOn").addEventListener("click",()=>{try{localStorage.setItem("stayfit_notif_chiesto","1");}catch(_){}
+    Notification.requestPermission().then(()=>{renderNot();if(Notification.permission==="granted")showNotif("Stay Fit","Notifiche attive 💪");}).catch(renderNot);});
+  $("pmNotTest").addEventListener("click",()=>showNotif("⏱ Recupero finito","Così ti avviserà Stay Fit a fine recupero 💪"));
+  function openPm(){normPm();renderPm();$("pmErr").textContent="";if($("dSet").open)$("dSet").close();$("dPm").showModal();}
+  $("openPm").addEventListener("click",openPm);
+  $("dPm").addEventListener("close",()=>{if(location.hash==="#promemoria")history.replaceState(null,"","#"+view);});
+
+  render();
+  if(location.hash==="#promemoria") openPm();
+  if("serviceWorker" in navigator&&location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+</script>
+</body>
+</html>
