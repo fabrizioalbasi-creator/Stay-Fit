@@ -369,7 +369,7 @@ const GOALS={def:{l:"Definizione",adj:0.85,prot:2.0,desc:"−15% calorie: perder
              mas:{l:"Massa",adj:1.08,prot:1.8,desc:"+8% calorie: aumentare il muscolo limitando il grasso"}};
 const KFOOD="stayfit_diario_v1", KSET="stayfit_impostazioni_v1";
 let APPSET;try{APPSET=JSON.parse(localStorage.getItem(KSET)||"null")}catch(_){APPSET=null}if(!APPSET||typeof APPSET!=="object")APPSET={};if(!APPSET.ai||typeof APPSET.ai!=="object")APPSET.ai={mode:"off",provider:"",endpoint:"",model:"",token:"",sendImage:false,timeout:20};
-const saveSettings=()=>{try{localStorage.setItem(KSET,JSON.stringify(APPSET))}catch(_){}};
+const saveSettings=()=>{try{localStorage.setItem(KSET,JSON.stringify(APPSET))}catch(_){}scheduleDriveAutoSync();};
 const MEAL_DIARY=["colazione","pre","pranzo","post","merenda","cena"];
 const MEAL_NAME={colazione:"☕ Colazione",pre:"🍌 Pre allenamento",pranzo:"🍝 Pranzo",post:"🏋️ Post allenamento",merenda:"🍏 Merenda",cena:"🍽️ Cena"};
 const FOOD_DB=[
@@ -383,7 +383,7 @@ const FOOD_DB=[
  ["Gallette di riso",387,8,81,3],["Miele",304,.3,82,0],["Ricotta vaccina",146,9,3,10],["Mozzarella",253,19,2,19]
 ].map((x,i)=>({id:"f"+i,n:x[0],k:x[1],p:x[2],c:x[3],f:x[4],piece:({Banana:118,Mela:180,"Uovo intero":50,"Gallette di riso":8,"Pane integrale":30,Mozzarella:125}[x[0]]||null)}));
 let FD;try{FD=JSON.parse(localStorage.getItem(KFOOD)||"null")}catch(_){FD=null}if(!FD||typeof FD!=="object")FD={days:{},custom:[]};if(!FD.days||typeof FD.days!=="object")FD.days={};if(!Array.isArray(FD.custom))FD.custom=[];
-const saveFood=()=>{try{localStorage.setItem(KFOOD,JSON.stringify(FD))}catch(_){alert("Impossibile salvare il diario alimentare.")}};
+const saveFood=()=>{try{localStorage.setItem(KFOOD,JSON.stringify(FD))}catch(_){alert("Impossibile salvare il diario alimentare.")}scheduleDriveAutoSync();};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const isoD=t=>{t=new Date(t);t.setMinutes(t.getMinutes()-t.getTimezoneOffset());return t.toISOString().slice(0,10);};
 const today=()=>isoD(new Date());
@@ -501,7 +501,7 @@ function normalize(){
   S.days.forEach(d=>d.ex.forEach(e=>{if(e.restMode!=="man"||!REST_OPTS.includes(+e.rest)){e.restMode="auto";delete e.rest;}else e.rest=+e.rest;e.hist.forEach(h=>{if(!Array.isArray(h.r))h.r=[];});}));
 }
 normalize();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){alert("Impossibile salvare i dati sul dispositivo.");}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){alert("Impossibile salvare i dati sul dispositivo.");}scheduleDriveAutoSync();};
 if(RAW) save();   /* salva i dati esistenti già convertiti al nuovo formato (nessun dato viene rimosso) */
 let view="oggi", selEx=null, dayType="train", nutrDay=null, eqFilter="all", foodDate=today(), foodMeal="colazione", foodAiPending=null, speechRec=null, speechMeal=null;
 /* ---- funzioni attrezzi ---- */
@@ -1204,11 +1204,39 @@ function renderAttrezzi(){
 function renderBackup(){const A=APPSET.ai;$("app").innerHTML=`<div class="card"><h3 class="t">⚙️ Impostazioni Stay Fit</h3><div class="settingsNav"><button type="button" id="setProfile">👤 Profilo e obiettivi</button><button type="button" id="setNutr">🍽️ Alimentazione</button><button type="button" id="setAi">🤖 Intelligenza artificiale</button><a href="index.html#promemoria" style="padding:10px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--txt)">🔔 Promemoria</a></div></div>
 <div class="card"><b>🤖 Intelligenza artificiale</b><p class="small">${A.mode==="hybrid"?`Attiva · ${esc(A.provider||"endpoint personale")} · ${esc(A.model||"modello predefinito")}`:"Disattivata: Stay Fit usa solo catalogo offline e alimenti personali."}</p><button type="button" id="setAi" style="width:100%">Configura AI</button></div>
 <div class="card"><b>💾 Dati e backup</b><p class="small">Un unico file comprende palestra, profilo, corpo, attrezzi, diario, alimenti personali, Menu, Spesa, promemoria e impostazioni. Per sicurezza il token AI non viene esportato.</p><button type="button" class="pri" id="expAll" style="width:100%">⬇ Esporta backup completo Stay Fit</button><label for="impAll">Ripristina backup completo</label><input type="file" id="impAll" accept=".json,application/json"><div class="err" id="impErr"></div></div>
-<div class="card"><b>📱 App e funzionamento offline</b><p class="small">Versione V15.1. Catalogo alimentare, diario e calcoli funzionano offline. Le richieste AI richiedono Internet e vengono inviate esclusivamente all'endpoint configurato.</p><button type="button" id="appRefresh" style="width:100%">Aggiorna file offline</button></div>
+<div class="card"><b>☁️ Sincronizzazione Google Drive</b><p class="small">Carica lo stesso backup completo in una cartella privata “Stay Fit Sync” sul tuo Google Drive, così Charlie può leggerlo senza che tu debba esportare il file a mano. Il file resta privato: solo tu puoi vederlo. Serve un Client ID Google: incollalo qui sotto (vedi la guida), poi accedi con Google.</p><label for="driveClientId">Client ID OAuth Google</label><input id="driveClientId" type="text" inputmode="text" autocomplete="off" placeholder="123456789012-abcdef.apps.googleusercontent.com" value="${esc(APPSET.drive.clientId||"")}"><label class="chk"><input type="checkbox" id="driveAuto" ${APPSET.drive.auto?"checked":""}> Sincronizza in automatico dopo le modifiche (solo quando sei connesso)</label><div class="row" style="margin-top:8px"><button type="button" class="pri" id="driveSync">☁️ Sincronizza ora</button><button type="button" id="driveSignIn">Accedi con Google</button><button type="button" id="driveSignOut">Disconnetti</button></div><div class="err" id="driveSt" style="margin-top:8px">${esc(driveLastSyncText())}</div></div>
+<div class="card"><b>📱 App e funzionamento offline</b><p class="small">Versione V15.2 (con sincronizzazione Google Drive). Catalogo alimentare, diario e calcoli funzionano offline. Le richieste AI richiedono Internet e vengono inviate esclusivamente all'endpoint configurato.</p><button type="button" id="appRefresh" style="width:100%">Aggiorna file offline</button></div>
 <div class="card"><b>Reimposta</b><p class="small">Cancella giornate, esercizi, storico e misurazioni, conservando impostazioni e profilo.</p><button type="button" class="dang" id="reset" style="width:100%">Cancella dati palestra</button></div>`}
 function openAi(){const A=APPSET.ai;$("aiMode").value=A.mode||"off";$("aiProvider").value=A.provider||"";$("aiEndpoint").value=A.endpoint||"";$("aiModel").value=A.model||"";$("aiToken").value=A.token||"";$("aiSendImage").checked=!!A.sendImage;$("aiTimeout").value=A.timeout||20;$("aiErr").textContent="";$("aiTestSt").textContent="";$("dAi").showModal()}
 $("fAi").addEventListener("submit",e=>{e.preventDefault();const endpoint=$("aiEndpoint").value.trim(),mode=$("aiMode").value;if(mode==="hybrid"&&!/^https:\/\//i.test(endpoint)){$("aiErr").textContent="Inserisci un endpoint HTTPS valido.";return}APPSET.ai={mode,provider:$("aiProvider").value.trim().slice(0,80),endpoint,model:$("aiModel").value.trim().slice(0,80),token:$("aiToken").value,sendImage:$("aiSendImage").checked,timeout:Math.max(5,Math.min(60,+$("aiTimeout").value||20))};saveSettings();$("dAi").close();render()});
 $("aiTest").addEventListener("click",async()=>{const st=$("aiTestSt");st.textContent="Verifica…";const tmp=APPSET.ai;APPSET.ai={mode:$("aiMode").value,endpoint:$("aiEndpoint").value.trim(),model:$("aiModel").value.trim(),token:$("aiToken").value,timeout:+$("aiTimeout").value||20};try{await aiRequest({action:"ping"});st.textContent="✅ Connessione riuscita"}catch(e){st.textContent="❌ "+e.message}finally{APPSET.ai=tmp}});
+/* ---------- SINCRONIZZAZIONE GOOGLE DRIVE ---------- */
+/* Il backup va solo nel Drive dell'utente, in una cartella privata creata
+   dall'app. Nel codice non c'è nessuna credenziale: il Client ID OAuth lo
+   incolla l'utente nelle impostazioni, e il token di accesso vive solo in
+   memoria (mai in localStorage e mai nel backup). Ambito Drive minimo:
+   "drive.file" = solo i file creati da questa app. */
+const DRIVE_FOLDER="Stay Fit Sync", DRIVE_FILE="stay-fit-backup.json";
+const DRIVE_SCOPE="https://www.googleapis.com/auth/drive.file";
+if(!APPSET.drive||typeof APPSET.drive!=="object")APPSET.drive={clientId:"",auto:false,lastSync:null,folderId:null,fileId:null};
+let driveToken=null,driveTokenExp=0,driveSyncTimer=null,driveSyncing=false,driveTokenClient=null;
+function buildBackup(){const keys=["palestra_v1","spesa_items_v1","spesa_storico_v1","spesa_cfg_v1","spesa_pre_v2","spesa_menu_v1","stayfit_promemoria_v1","stayfit_diario_v1","stayfit_impostazioni_v1"];const data={};keys.forEach(k=>{const raw=localStorage.getItem(k);if(raw!=null){try{data[k]=JSON.parse(raw)}catch(_){data[k]=raw}}});data.palestra_v1=S;if(data.stayfit_impostazioni_v1&&data.stayfit_impostazioni_v1.ai)data.stayfit_impostazioni_v1.ai.token="";return{app:"stay-fit-completo",ver:1,created:new Date().toISOString(),data};}
+function driveStatus(msg){const el=$("driveSt");if(el)el.textContent=msg;}
+function driveLastSyncText(){const d=APPSET.drive;if(!d.lastSync)return"Mai sincronizzato.";const t=new Date(d.lastSync);return"Ultima sincronizzazione: "+t.toLocaleDateString("it-IT")+" "+t.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})+".";}
+function gis(){return (typeof window!=="undefined"&&window.google&&google.accounts&&google.accounts.oauth2)||null;}
+function loadGis(){return new Promise((res,rej)=>{if(gis())return res();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.async=true;s.defer=true;s.onload=()=>res();s.onerror=()=>rej(new Error("Impossibile caricare l'accesso Google. Controlla la connessione."));document.head.appendChild(s);});}
+function driveClientId(){const id=(APPSET.drive.clientId||"").trim();if(!id)throw new Error("Client ID Google mancante: incollalo nel campo qui sopra (vedi la guida).");return id;}
+function driveGetToken(promptMode){return new Promise(async(resolve,reject)=>{try{await loadGis();if(!driveTokenClient){driveTokenClient=gis().initTokenClient({client_id:driveClientId(),scope:DRIVE_SCOPE,callback:r=>{if(r.error){reject(new Error("Accesso Google non riuscito."));return;}driveToken=r.access_token;driveTokenExp=Date.now()+((+r.expires_in||3600)-60)*1000;resolve(driveToken);}});}driveTokenClient.requestAccessToken({prompt:promptMode});}catch(e){reject(e);}});}
+async function driveAccessToken(){if(driveToken&&Date.now()<driveTokenExp)return driveToken;try{return await driveGetToken("");}catch(_){driveToken=null;throw new Error("Sessione Google scaduta: premi “Accedi con Google” e riprova.");}}
+async function driveFetch(url,opts={}){const call=async tok=>{const res=await fetch(url,{...opts,headers:{...(opts.headers||{}),Authorization:"Bearer "+tok}});return res;};let res=await call(await driveAccessToken());if(res.status===401){driveToken=null;res=await call(await driveAccessToken());}if(!res.ok)throw new Error("Drive: errore "+res.status+".");return res;}
+async function driveFind(q){const r=await driveFetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent(q)+"&fields=files(id,name)&spaces=drive&pageSize=10");const j=await r.json();return j.files||[];}
+async function driveFolderId(){const D=APPSET.drive;if(D.folderId)return D.folderId;const found=await driveFind("name='"+DRIVE_FOLDER+"' and mimeType='application/vnd.google-apps.folder' and trashed=false");if(found.length){D.folderId=found[0].id;}else{const r=await driveFetch("https://www.googleapis.com/drive/v3/files",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:DRIVE_FOLDER,mimeType:"application/vnd.google-apps.folder"})});const j=await r.json();D.folderId=j.id;}saveSettings();return D.folderId;}
+async function driveFileId(folderId){const D=APPSET.drive;if(D.fileId)return D.fileId;const found=await driveFind("name='"+DRIVE_FILE+"' and '"+folderId+"' in parents and trashed=false");if(found.length){D.fileId=found[0].id;saveSettings();}return D.fileId||null;}
+async function syncDrive(){if(driveSyncing)return;if(!navigator.onLine){driveStatus("Sei offline: la sincronizzazione riprenderà quando torni online.");return;}try{driveClientId();}catch(e){driveStatus("❌ "+e.message);return;}driveSyncing=true;driveStatus("Sincronizzazione in corso…");try{const folderId=await driveFolderId();const body=JSON.stringify(buildBackup(),null,1);const fileId=await driveFileId(folderId);if(fileId){await driveFetch("https://www.googleapis.com/upload/drive/v3/files/"+fileId+"?uploadType=media",{method:"PATCH",headers:{"Content-Type":"application/json"},body});}else{const boundary="stayfit"+Date.now();const meta=JSON.stringify({name:DRIVE_FILE,parents:[folderId]});const payload="--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+meta+"\r\n--"+boundary+"\r\nContent-Type: application/json\r\n\r\n"+body+"\r\n--"+boundary+"--";const r=await driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+boundary},body:payload});const j=await r.json();APPSET.drive.fileId=j.id;}APPSET.drive.lastSync=new Date().toISOString();saveSettings();driveStatus("✅ "+driveLastSyncText());}catch(e){driveStatus("❌ Sincronizzazione non riuscita: "+(e.message||e));}finally{driveSyncing=false;}}
+async function driveSignIn(){try{driveToken=null;await driveGetToken("consent");driveStatus("✅ Accesso Google riuscito. Premi “Sincronizza ora”.");}catch(e){driveStatus("❌ "+(e.message||"Accesso non riuscito."));}}
+function driveSignOut(){const tok=driveToken;driveToken=null;driveTokenExp=0;const o=gis();if(tok&&o){try{o.revoke(tok,()=>{});}catch(_){}}driveStatus("Disconnesso da Google Drive. I dati restano sul telefono.");}
+function scheduleDriveAutoSync(){if(!APPSET.drive.auto||driveSyncing||!driveToken)return;clearTimeout(driveSyncTimer);driveSyncTimer=setTimeout(()=>{syncDrive();},30000);}
+
 /* ---------- SERIE (peso + ripetizioni) ---------- */
 let editEx=null, wEx=null;
 function setRow(cont,w,r){
@@ -1398,6 +1426,8 @@ $("app").addEventListener("change",e=>{
       if(!isFinite(v)||v<lim[0]||v>lim[1]){$("eqErr").textContent=`${it.name}: ${k==="inc"?"incremento":"peso massimo"} non valido (${lim[0]}–${lim[1]} kg).`;e.target.value=it[k]??"";return;}
       it[k]=Math.round(v*100)/100;}
     save();render();return;}
+  if(e.target.id==="driveClientId"){APPSET.drive.clientId=e.target.value.trim();saveSettings();return;}
+  if(e.target.id==="driveAuto"){APPSET.drive.auto=e.target.checked;saveSettings();return;}
   if(e.target.id==="impAll"){const f=e.target.files[0];if(!f)return;const r=new FileReader();
     r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||d.app!=="stay-fit-completo"||!d.data||typeof d.data!=="object")throw 0;
       const pal=d.data.palestra_v1;if(!pal||!Array.isArray(pal.days))throw 0;pal.days.forEach(x=>{if(!Array.isArray(x.ex))throw 0;x.ex.forEach(y=>{if(!Array.isArray(y.hist))throw 0;});});
@@ -1439,6 +1469,9 @@ $("app").addEventListener("click",e=>{
     case "setProfile":openProfile();return;
     case "setNutr":openNutr();return;
     case "setAi":openAi();return;
+    case "driveSync":syncDrive();return;
+    case "driveSignIn":driveSignIn();return;
+    case "driveSignOut":driveSignOut();return;
     case "appRefresh":if("serviceWorker" in navigator){navigator.serviceWorker.getRegistration().then(r=>r&&r.update());}alert("Aggiornamento richiesto. Chiudi e riapri Stay Fit.");return;
     case "foodLabelRead":readFoodLabel();return;
     case "goWorkout":view="scheda";if(TODAY_DAY)S.cur=TODAY_DAY.id;save();render();window.scrollTo(0,0);return;
@@ -1452,7 +1485,7 @@ $("app").addEventListener("click",e=>{
     case "renDay":{const d=curDay();const n=prompt("Nuovo nome:",d.name);if(n&&n.trim()){d.name=n.trim().slice(0,40);save();render();}return;}
     case "delDay":{const d=curDay();if(confirm(`Eliminare "${d.name}" e tutti i suoi esercizi?`)){S.days=S.days.filter(x=>x.id!==d.id);S.cur=S.days[0]?.id;save();render();}return;}
     case "addEx":openEx(null);return;
-    case "expAll":{const keys=["palestra_v1","spesa_items_v1","spesa_storico_v1","spesa_cfg_v1","spesa_pre_v2","spesa_menu_v1","stayfit_promemoria_v1","stayfit_diario_v1","stayfit_impostazioni_v1"];const data={};keys.forEach(k=>{const raw=localStorage.getItem(k);if(raw!=null){try{data[k]=JSON.parse(raw)}catch(_){data[k]=raw}}});data.palestra_v1=S;if(data.stayfit_impostazioni_v1&&data.stayfit_impostazioni_v1.ai)data.stayfit_impostazioni_v1.ai.token="";const out={app:"stay-fit-completo",ver:1,created:new Date().toISOString(),data};const b=new Blob([JSON.stringify(out,null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`stay-fit-backup-completo-${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return;}
+    case "expAll":{const out=buildBackup();const b=new Blob([JSON.stringify(out,null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`stay-fit-backup-completo-${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return;}
     case "reset":if(confirm("Cancellare TUTTI i dati?")){S={cur:null,days:[],body:[],goals:{},nutr:S.nutr,eq:S.eq,profile:S.profile};normalize();save();render();}return;
   }
   const card=t.closest("[data-ex]");if(!card)return;
