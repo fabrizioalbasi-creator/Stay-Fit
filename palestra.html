@@ -576,6 +576,12 @@ function autoToday(){
   return true;
 }
 autoToday();
+// Apertura diretta della scheda del giorno da scorciatoia Android.
+const SHORTCUT_WORKOUT=new URLSearchParams(window.location.search).get("shortcut")==="allenamento";
+if(SHORTCUT_WORKOUT){
+  view=TODAY_DAY?"scheda":"oggi";
+  if(TODAY_DAY&&S.cur!==TODAY_DAY.id){S.cur=TODAY_DAY.id;save();}
+}
 function onResume(){
   if(document.visibilityState&&document.visibilityState!=="visible") return;
   const before=DOW_NOW, changed=autoToday();
